@@ -105,8 +105,10 @@ pub enum Key {
     Step(u32),
     /// The result, pending or final.
     Result,
-    /// Unix seconds when the emergency pause lapses.
+    /// Unix seconds when the emergency pause lapses, or when it was lifted.
     PausedUntil,
+    /// Steps whose refunds have been recorded, so `extend` can renew them.
+    Recorded,
 }
 
 /// What the contract holds and owes, from a read-only call.
@@ -188,4 +190,6 @@ pub enum Error {
     Paused = 29,
     /// Only the admin multisig (or, to set a pause, the pauser) may do this.
     NotAdmin = 30,
+    /// A new pause must wait 14 days after the last one lapsed or was lifted.
+    PauseCooldown = 31,
 }

@@ -36,6 +36,10 @@ pub const VERSION: u32 = 4;
 /// An emergency pause lapses after 14 days.
 pub const PAUSE_LIMIT: u64 = 14 * 86_400;
 
+/// A new pause may start only this long after the last one ended, so the
+/// pause cannot be renewed back to back.
+pub const PAUSE_COOLDOWN: u64 = 14 * 86_400;
+
 /// The wait between a result's approvals and it becoming final.
 pub const RESULT_WAIT: u64 = 86_400;
 
@@ -373,6 +377,13 @@ impl CaseFunding {
             panic_with_error!(&e, Error::NothingToCredit);
         }
         e.storage().persistent().set(&k, &credit);
+        let mut rec: Vec<u32> = e
+            .storage()
+            .instance()
+            .get(&Key::Recorded)
+            .unwrap_or(Vec::new(&e));
+        rec.push_back(step);
+        e.storage().instance().set(&Key::Recorded, &rec);
         e.storage()
             .persistent()
             .extend_ttl(&k, TTL_THRESHOLD, TTL_EXTEND);
@@ -573,13 +584,17 @@ impl CaseFunding {
     }
 
     /// The admin multisig or the pauser sets the emergency pause. It lapses 14
-    /// days later by itself and never blocks refunds or claims.
+    /// days later by itself and never blocks refunds or claims. A new pause is
+    /// refused until 14 days after the last one lapsed or was lifted.
     pub fn pause(e: Env, by: Address) {
         let t = terms(&e);
         if by != t.admin && by != t.pauser {
             panic_with_error!(&e, Error::NotAdmin);
         }
         by.require_auth();
+        if now(&e) < paused_until(&e) + PAUSE_COOLDOWN {
+            panic_with_error!(&e, Error::PauseCooldown);
+        }
         let until = now(&e) + PAUSE_LIMIT;
         e.storage().instance().set(&Key::PausedUntil, &until);
         PauseSet { by, until }.publish(&e);
@@ -593,7 +608,9 @@ impl CaseFunding {
             panic_with_error!(&e, Error::NotAdmin);
         }
         by.require_auth();
-        e.storage().instance().set(&Key::PausedUntil, &0u64);
+        // The pause ends now; the cooldown for the next one starts now.
+        let end = now(&e).min(paused_until(&e));
+        e.storage().instance().set(&Key::PausedUntil, &end);
         PauseSet { by, until: 0 }.publish(&e);
         bump(&e);
     }
@@ -629,9 +646,26 @@ impl CaseFunding {
         }
     }
 
-    /// Renews the case's storage life. Anyone may call it.
+    /// Renews the case's storage up to the network maximum: the contract
+    /// instance, every backer's record and every recorded step. Anyone may call it.
     pub fn extend(e: Env) {
-        bump(&e);
+        let max = e.storage().max_ttl();
+        e.storage().instance().extend_ttl(max, max);
+        let p = e.storage().persistent();
+        for b in terms(&e).backers.iter() {
+            let k = Key::Backer(b);
+            if p.has(&k) {
+                p.extend_ttl(&k, max, max);
+            }
+        }
+        let rec: Vec<u32> = e
+            .storage()
+            .instance()
+            .get(&Key::Recorded)
+            .unwrap_or(Vec::new(&e));
+        for step in rec.iter() {
+            p.extend_ttl(&Key::Step(step), max, max);
+        }
     }
 }
 
