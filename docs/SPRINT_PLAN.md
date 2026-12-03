@@ -75,6 +75,10 @@ Each pull request carries its own tests, written by Ashutosh while Pranav writes
 
 That is 46 contract tests, plus the existing skeleton test and the escrow tests in Deliverable 1: 15+ by 7 December needs PRs 1 and 2 and the first escrow tests; 25+ by 15 December needs PRs 3 to 6; 40+ by 17 December needs all eight.
 
+## Funding the escrow after the target is reached
+
+`fund_escrow` is called by hand: no keeper runs it. Once deposits reach the target, a team signer calls it **within 24 hours**; if neither team signer has, the outside signer or the named backup may call it, since the contract accepts any of the four signers. The rules file states the same limit (`funding_window_hours: 24`) and the case page shows it. If the escrow is never funded, deposits stay in the case funding contract and every backer takes back their full deposit after the end date (`refund`); nothing is lost by a late call, only time. In the replay, deposits and funding are on 19 December (see the day plan).
+
 ## If time runs short
 
 Nothing promised in the SOW is cut. These are cut first, in this order, because the SOW does not promise them:
