@@ -42,7 +42,7 @@ No design stops every route. These are closed in code and each has a test:
 | A revoked person's other wallets | revoking a holder covers every wallet and every new record for it |
 | Anyone revoking, or the revoker undoing a revocation | role checks; only the admin undoes |
 | The admin quietly swaps the checker key, raises limits, adds a deposit contract, releases a hold or hands over control | every such change waits 48 hours as a public pending event and can be cancelled by the revoker; a proposal not used within 14 days after that lapses |
-| The revoker blocks admin changes forever | it cannot cancel its own replacement |
+| The revoker blocks admin changes forever | it cannot cancel its own replacement. It can still cancel other changes, which stalls the admin by 48 hours a round; the admin recovers by replacing the revoker first (a change the revoker cannot cancel), then proposing again |
 | A stolen checker key while a new key waits 48 hours | `stop_checker` stops it at once; existing approvals are untouched |
 
 These are **not** closed by code, and need people, process and the law:
