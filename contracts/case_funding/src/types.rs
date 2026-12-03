@@ -105,6 +105,25 @@ pub enum Key {
     Step(u32),
     /// The result, pending or final.
     Result,
+    /// Unix seconds when the emergency pause lapses, or when it was lifted.
+    PausedUntil,
+    /// Steps whose refunds have been recorded, so `extend` can renew them.
+    Recorded,
+}
+
+/// What the contract holds and owes, from a read-only call.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Solvency {
+    /// Token balance of the contract, including any stray transfer.
+    pub held: i128,
+    /// What backers can still be paid from the contract: unrefunded deposits
+    /// before funding; afterwards credited refunds and recovery not yet claimed.
+    pub owed: i128,
+    /// Money still in the escrow for steps neither released nor resolved.
+    pub in_escrow: i128,
+    /// held >= owed.
+    pub solvent: bool,
 }
 
 #[contracterror]
@@ -167,4 +186,10 @@ pub enum Error {
     OverBackersPart = 27,
     /// Claims open when the result is final or the end date has passed.
     ClaimsNotOpen = 28,
+    /// The emergency pause is on. It never blocks refunds or claims.
+    Paused = 29,
+    /// Only the admin multisig (or, to set a pause, the pauser) may do this.
+    NotAdmin = 30,
+    /// A new pause must wait 14 days after the last one lapsed or was lifted.
+    PauseCooldown = 31,
 }

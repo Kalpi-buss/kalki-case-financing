@@ -12,7 +12,9 @@ mod claims;
 mod deposits;
 mod escrow;
 mod listing;
+mod pause;
 mod result;
+mod solvency;
 
 /// One test USDC at 7 decimals.
 pub const U: i128 = 10_000_000;
