@@ -20,8 +20,10 @@
 //! Limits that hold even if the checker key is stolen: every record expires within
 //! `max_ttl`, no record grants more than `person_cap`, one holder never gets more than
 //! `person_cap` across all its wallets, and at most `daily_new` new wallets are approved
-//! per day. The admin (the admin multisig, which needs the outside key) can rotate the key
-//! and revoke.
+//! per day. The admin (the admin multisig, which needs the outside key) can revoke and
+//! hold at once; every other admin change (new checker key, limits, a new deposit
+//! contract, releasing a hold, undoing a revocation, a new admin) waits 48 hours in public,
+//! and the revoker can cancel it in that time.
 //!
 //! Refunds and claims never need a current approval: a deposit contract checks only
 //! `is_held` on payouts, which is true only for a sanctions hold set by the admin.
@@ -55,6 +57,10 @@ pub enum Error {
     NotAllowed = 18,
     BadAmount = 19,
     BadConfig = 20,
+    TooEarly = 21,
+    Stale = 22,
+    NoSuchChange = 23,
+    CheckerStopped = 24,
 }
 
 /// What the checker signs. Encoded with `to_xdr` exactly as stored here; the off-chain
@@ -104,6 +110,27 @@ pub enum Who {
     Holder(BytesN<32>),
 }
 
+/// An admin change that waits `DELAY` before it can be carried out. Changes that only
+/// make the registry stricter (revoke, hold, removing a deposit contract) are immediate.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Change {
+    Checker(BytesN<32>),
+    Config(Config),
+    Revoker(Address),
+    AddConsumer(Address),
+    Release(Who),
+    Unrevoke(Who),
+    Admin(Address),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pending {
+    pub change: Change,
+    pub eta: u64, // earliest time it can be carried out
+}
+
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Status {
@@ -127,6 +154,8 @@ enum Key {
     Revoked(Who),
     Held(Who),
     Day(u64),
+    Pending(u32),
+    NextId,
 }
 
 // ---- events (no personal data) ----
@@ -161,8 +190,28 @@ pub struct HeldSet {
 }
 
 #[contractevent]
-pub struct CheckerSet {
-    pub checker: BytesN<32>,
+pub struct CheckerStopped {}
+
+#[contractevent]
+pub struct Proposed {
+    #[topic]
+    pub id: u32,
+    pub change: Change,
+    pub eta: u64,
+}
+
+#[contractevent]
+pub struct Executed {
+    #[topic]
+    pub id: u32,
+    pub change: Change,
+}
+
+#[contractevent]
+pub struct Cancelled {
+    #[topic]
+    pub id: u32,
+    pub by: Address,
 }
 
 #[contractevent]
@@ -173,6 +222,12 @@ pub struct ConsumerSet {
 }
 
 const DAY: u64 = 86_400;
+/// Every admin change waits this long after it is proposed, in public, so backers, the
+/// outside people and the revoker can see it and the revoker or admin can cancel it.
+/// Fixed in code: no setting can shorten it.
+pub const DELAY: u64 = 2 * DAY;
+/// A proposal not carried out within this window after its eta lapses.
+pub const WINDOW: u64 = 14 * DAY;
 const BUMP_LOW: u32 = 17_280 * 30; // about 30 days of ledgers
 const BUMP_HIGH: u32 = 17_280 * 180; // about 180 days
 
@@ -241,6 +296,7 @@ impl Eligibility {
         revoker: Address,
         checker: BytesN<32>,
         config: Config,
+        consumers: Vec<Address>,
     ) {
         check_config(&e, &config);
         let s = e.storage().instance();
@@ -248,6 +304,10 @@ impl Eligibility {
         s.set(&Key::Revoker, &revoker);
         s.set(&Key::Checker, &checker);
         s.set(&Key::Config, &config);
+        s.set(&Key::NextId, &0u32);
+        for c in consumers.iter() {
+            put(&e, &Key::Consumer(c), &true);
+        }
         bump_instance(&e);
     }
 
@@ -265,6 +325,10 @@ impl Eligibility {
             panic_with_error!(&e, Error::WrongRegistry);
         }
         let checker: BytesN<32> = e.storage().instance().get(&Key::Checker).unwrap();
+        // A stopped key is all zeros; refuse it explicitly rather than verify against it.
+        if checker == BytesN::from_array(&e, &[0u8; 32]) {
+            panic_with_error!(&e, Error::CheckerStopped);
+        }
         e.crypto()
             .ed25519_verify(&checker, &record.clone().to_xdr(&e), &signature);
 
@@ -435,13 +499,7 @@ impl Eligibility {
         RevokedSet { who, on: true }.publish(&e);
     }
 
-    pub fn unrevoke(e: Env, who: Who) {
-        admin(&e).require_auth();
-        e.storage().persistent().remove(&Key::Revoked(who.clone()));
-        RevokedSet { who, on: false }.publish(&e);
-    }
-
-    // ---- sanctions hold: admin only (outside key), public ----
+    // ---- sanctions hold: admin only (outside key), public; release waits DELAY ----
 
     pub fn hold(e: Env, who: Who) {
         admin(&e).require_auth();
@@ -449,47 +507,133 @@ impl Eligibility {
         HeldSet { who, on: true }.publish(&e);
     }
 
-    pub fn release(e: Env, who: Who) {
-        admin(&e).require_auth();
-        e.storage().persistent().remove(&Key::Held(who.clone()));
-        HeldSet { who, on: false }.publish(&e);
-    }
+    // ---- admin: stricter changes now, every other change after DELAY ----
 
-    // ---- admin ----
-
-    pub fn set_checker(e: Env, checker: BytesN<32>) {
+    /// Immediate: a deposit contract can be removed at once.
+    pub fn remove_consumer(e: Env, consumer: Address) {
         admin(&e).require_auth();
-        e.storage().instance().set(&Key::Checker, &checker);
-        CheckerSet { checker }.publish(&e);
-    }
-
-    pub fn set_revoker(e: Env, revoker: Address) {
-        admin(&e).require_auth();
-        e.storage().instance().set(&Key::Revoker, &revoker);
-    }
-
-    pub fn set_config(e: Env, config: Config) {
-        admin(&e).require_auth();
-        check_config(&e, &config);
-        e.storage().instance().set(&Key::Config, &config);
-    }
-
-    pub fn set_consumer(e: Env, consumer: Address, on: bool) {
-        admin(&e).require_auth();
-        let k = Key::Consumer(consumer.clone());
-        if on {
-            put(&e, &k, &true);
-        } else {
-            e.storage().persistent().remove(&k);
+        e.storage()
+            .persistent()
+            .remove(&Key::Consumer(consumer.clone()));
+        ConsumerSet {
+            consumer,
+            on: false,
         }
-        ConsumerSet { consumer, on }.publish(&e);
+        .publish(&e);
     }
 
-    /// Both the current and the new admin must sign.
-    pub fn set_admin(e: Env, new_admin: Address) {
+    /// Immediate: stops the checker key (for a stolen key). No new record is accepted until
+    /// a new key is set, which waits DELAY. Existing approvals are not touched.
+    pub fn stop_checker(e: Env) {
         admin(&e).require_auth();
-        new_admin.require_auth();
-        e.storage().instance().set(&Key::Admin, &new_admin);
+        let zero = BytesN::from_array(&e, &[0u8; 32]);
+        e.storage().instance().set(&Key::Checker, &zero);
+        CheckerStopped {}.publish(&e);
+    }
+
+    /// Proposes a change; it can be carried out from `now + DELAY` until `WINDOW` after that.
+    pub fn propose(e: Env, change: Change) -> u32 {
+        admin(&e).require_auth();
+        bump_instance(&e);
+        if let Change::Config(c) = &change {
+            check_config(&e, c);
+        }
+        let id: u32 = e.storage().instance().get(&Key::NextId).unwrap_or(0);
+        e.storage().instance().set(&Key::NextId, &(id + 1));
+        let eta = e.ledger().timestamp() + DELAY;
+        put(
+            &e,
+            &Key::Pending(id),
+            &Pending {
+                change: change.clone(),
+                eta,
+            },
+        );
+        Proposed { id, change, eta }.publish(&e);
+        id
+    }
+
+    /// Carries out a proposal after its delay. A new admin must also sign its own handover.
+    pub fn execute(e: Env, id: u32) {
+        admin(&e).require_auth();
+        bump_instance(&e);
+        let k = Key::Pending(id);
+        let p: Pending = match e.storage().persistent().get(&k) {
+            Some(p) => p,
+            None => panic_with_error!(&e, Error::NoSuchChange),
+        };
+        let now = e.ledger().timestamp();
+        if now < p.eta {
+            panic_with_error!(&e, Error::TooEarly);
+        }
+        if now > p.eta + WINDOW {
+            panic_with_error!(&e, Error::Stale);
+        }
+        e.storage().persistent().remove(&k);
+        let i = e.storage().instance();
+        match &p.change {
+            Change::Checker(c) => i.set(&Key::Checker, c),
+            Change::Config(c) => {
+                check_config(&e, c);
+                i.set(&Key::Config, c)
+            }
+            Change::Revoker(r) => i.set(&Key::Revoker, r),
+            Change::AddConsumer(c) => {
+                put(&e, &Key::Consumer(c.clone()), &true);
+                ConsumerSet {
+                    consumer: c.clone(),
+                    on: true,
+                }
+                .publish(&e);
+            }
+            Change::Release(w) => {
+                e.storage().persistent().remove(&Key::Held(w.clone()));
+                HeldSet {
+                    who: w.clone(),
+                    on: false,
+                }
+                .publish(&e);
+            }
+            Change::Unrevoke(w) => {
+                e.storage().persistent().remove(&Key::Revoked(w.clone()));
+                RevokedSet {
+                    who: w.clone(),
+                    on: false,
+                }
+                .publish(&e);
+            }
+            Change::Admin(a) => {
+                a.require_auth();
+                i.set(&Key::Admin, a)
+            }
+        }
+        Executed {
+            id,
+            change: p.change,
+        }
+        .publish(&e);
+    }
+
+    /// The revoker or the admin can cancel any pending change.
+    /// The revoker cannot cancel its own replacement, so it can never block the admin forever.
+    pub fn cancel(e: Env, by: Address, id: u32) {
+        admin_or_revoker(&e, &by);
+        let k = Key::Pending(id);
+        let p: Pending = match e.storage().persistent().get(&k) {
+            Some(p) => p,
+            None => panic_with_error!(&e, Error::NoSuchChange),
+        };
+        if by != admin(&e) {
+            if let Change::Revoker(_) = p.change {
+                panic_with_error!(&e, Error::NotAllowed);
+            }
+        }
+        e.storage().persistent().remove(&k);
+        Cancelled { id, by }.publish(&e);
+    }
+
+    pub fn pending(e: Env, id: u32) -> Option<Pending> {
+        e.storage().persistent().get(&Key::Pending(id))
     }
 
     pub fn checker(e: Env) -> BytesN<32> {

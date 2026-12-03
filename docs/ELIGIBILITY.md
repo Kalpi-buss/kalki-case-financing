@@ -2,7 +2,7 @@
 
 **Not part of the sprint.** Later-phase work for a testnet rehearsal after 30 December 2026. It is not billed to the Instawards award, not logged in `HOURS.md`, not deployed, and the case funding contract does not call it. In the sprint the approved backer addresses are fixed at listing and held by the team, with no personal data anywhere. Planning, not legal advice: counsel decides who may take part.
 
-Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 36 tests).
+Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 46 tests).
 
 ## What it does
 
@@ -11,13 +11,14 @@ Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 3
 3. The backer submits the record from that same wallet (`register`). The registry checks the signature, the network and registry, the dates, the cap, the wallet type, the nonce, and the revoked and held lists, then stores an approval.
 4. A later contract that takes deposits asks the registry to `consume` an amount before it accepts a deposit. The registry checks the approval is live and not revoked or held, and that neither the wallet's cap nor the holder's cap is passed.
 5. Refunds and claims never need a current approval. A deposit contract checks only `is_held` on payouts, which is true only under a sanctions hold set by the admin.
+6. Admin changes that loosen anything wait 48 hours in public (`propose`, then `execute`) and the revoker can cancel them; changes that only make it stricter are immediate.
 
 ## Roles
 
 | Role | Holds | Can | Cannot |
 |---|---|---|---|
-| Admin | the admin multisig (outside key needed, as in DESIGN.md) | rotate the checker key, set limits, accept deposit contracts and wallet code, hold and release, undo a revocation | approve a wallet without a checker signature |
-| Revoker | an operations account | revoke a wallet or a holder at once | undo a revocation, approve, hold |
+| Admin | the admin multisig (outside key needed, as in DESIGN.md) | at once: revoke, hold, stop the checker key, remove a deposit contract. After a 48-hour public delay: a new checker key, new limits or wallet code, a new deposit contract, the revoker, releasing a hold, undoing a revocation, a new admin (who must also sign) | approve a wallet without a checker signature; shorten the delay (it is fixed in code) |
+| Revoker | an operations account | revoke a wallet or a holder at once; cancel any pending admin change except its own replacement | undo a revocation, approve, hold, block its own replacement |
 | Checker key | an ed25519 key in a hardware device, apart from team keys | sign records | move money, change limits, approve longer than `max_ttl`, above `person_cap`, or more than `daily_new` new wallets a day |
 | Deposit contract | its own address, accepted by the admin | consume an approved wallet's allowance | consume for a wallet that is not approved |
 
@@ -40,6 +41,9 @@ No design stops every route. These are closed in code and each has a test:
 | An unknown contract draining allowances | only accepted deposit contracts, which must sign |
 | A revoked person's other wallets | revoking a holder covers every wallet and every new record for it |
 | Anyone revoking, or the revoker undoing a revocation | role checks; only the admin undoes |
+| The admin quietly swaps the checker key, raises limits, adds a deposit contract, releases a hold or hands over control | every such change waits 48 hours as a public pending event and can be cancelled by the revoker; a proposal not used within 14 days after that lapses |
+| The revoker blocks admin changes forever | it cannot cancel its own replacement |
+| A stolen checker key while a new key waits 48 hours | `stop_checker` stops it at once; existing approvals are untouched |
 
 These are **not** closed by code, and need people, process and the law:
 
@@ -50,12 +54,11 @@ These are **not** closed by code, and need people, process and the law:
 | Handing over the whole secret key | indistinguishable from the owner | payouts only to the depositing address, written terms, wallet screening of where deposits come from |
 | A straw backer (a clean person deposits for a blocked one) | the money and wallet look clean | beneficial-owner statement, source of funds above a threshold, chain analytics |
 | A deepfake passes the identity check | vendor side | vendor liveness checks; accreditation needs third-party evidence |
-| The admin multisig (an outside key and a team key together) rotates the checker or releases a hold | the admin is trusted by design | all admin acts are public events; a delay on admin changes is the next step |
+| The admin multisig and the revoker acting together | the two roles together are trusted by design | 48 hours of public notice before any loosening change, so backers and outside people can see it coming; hold the revoker and admin keys with different people |
 | Phishing for a SEP-10 signature | off chain | SEP-10 challenges name the home domain; backers told never to share a secret key |
 
 ## Next steps
 
-- A delay (for example 48 hours) on `set_checker`, `set_config` and `release`, with public pending events.
 - A test vector: the XDR of a fixed record, so the off-chain signer (TypeScript) is proven to sign exactly what the contract verifies.
 - The off-chain checker service and the signer watcher, using a vendor's test mode and made-up identities only.
 - An outside audit before any real money.

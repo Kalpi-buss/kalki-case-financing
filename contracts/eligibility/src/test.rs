@@ -40,13 +40,18 @@ fn setup_with(cfg: impl Fn(&Env) -> Config) -> T {
     let revoker = Address::generate(&e);
     let checker = BytesN::from_array(&e, &key.verifying_key().to_bytes());
     let config = cfg(&e);
+    let depositor = Address::generate(&e);
     let id = e.register(
         Eligibility,
-        (admin.clone(), revoker.clone(), checker, config),
+        (
+            admin.clone(),
+            revoker.clone(),
+            checker,
+            config,
+            vec![&e, depositor.clone()],
+        ),
     );
     let c = EligibilityClient::new(&e, &id);
-    let depositor = Address::generate(&e);
-    c.set_consumer(&depositor, &true);
     T {
         e,
         c,
@@ -80,6 +85,10 @@ fn record(t: &T, backer: &Address, holder: u8, cap: i128, nonce: u8) -> Record {
         nonce: b32(&t.e, nonce),
         decision: b32(&t.e, 0xdd),
     }
+}
+
+fn later(t: &T, secs: u64) {
+    t.e.ledger().with_mut(|l| l.timestamp = NOW + secs);
 }
 
 fn sign_with(e: &Env, key: &SigningKey, r: &Record) -> BytesN<64> {
@@ -414,7 +423,7 @@ fn only_accepted_consumers() {
         code(t.c.try_consume(&stranger, &w, &1)),
         Error::NotConsumer as u32
     );
-    t.c.set_consumer(&t.depositor, &false);
+    t.c.remove_consumer(&t.depositor);
     assert_eq!(
         code(t.c.try_consume(&t.depositor, &w, &1)),
         Error::NotConsumer as u32
@@ -487,9 +496,11 @@ fn only_admin_undoes_a_revocation() {
     let w = account(&t.e);
     approve(&t, &w, 1, 1_000, 1);
     t.c.revoke(&t.revoker, &Who::Wallet(w.clone()));
-    t.c.unrevoke(&Who::Wallet(w.clone()));
-    let auths = t.e.auths();
-    assert_eq!(auths[0].0, t.admin);
+    let id = t.c.propose(&Change::Unrevoke(Who::Wallet(w.clone())));
+    assert_eq!(t.e.auths()[0].0, t.admin);
+    assert_eq!(t.c.status(&w), Status::Revoked); // nothing changes for 48 hours
+    later(&t, DELAY);
+    t.c.execute(&id);
     assert_eq!(t.c.status(&w), Status::Approved);
 }
 
@@ -505,7 +516,12 @@ fn hold_by_holder_reaches_every_wallet() {
         code(t.c.try_consume(&t.depositor, &a, &1)),
         Error::Held as u32
     );
-    t.c.release(&Who::Holder(b32(&t.e, 1)));
+    let id = t.c.propose(&Change::Release(Who::Holder(b32(&t.e, 1))));
+    later(&t, DELAY - 1);
+    assert_eq!(code(t.c.try_execute(&id)), Error::TooEarly as u32);
+    assert!(t.c.is_held(&a));
+    later(&t, DELAY);
+    t.c.execute(&id);
     assert!(!t.c.is_held(&a));
 }
 
@@ -536,10 +552,12 @@ fn rotated_key_stops_old_records() {
     let r = record(&t, &w, 1, 1_000, 1);
     let s = sign(&t, &r); // signed with the old key
     let new_key = SigningKey::from_bytes(&[8u8; 32]);
-    t.c.set_checker(&BytesN::from_array(
+    let id = t.c.propose(&Change::Checker(BytesN::from_array(
         &t.e,
         &new_key.verifying_key().to_bytes(),
-    ));
+    )));
+    later(&t, DELAY);
+    t.c.execute(&id);
     assert!(t.c.try_register(&r, &s).is_err());
     let r2 = record(&t, &w, 1, 1_000, 2);
     t.c.register(&r2, &sign_with(&t.e, &new_key, &r2));
@@ -554,14 +572,149 @@ fn bad_config_refused() {
         daily_new: 1,
         wallets: vec![&t.e],
     };
-    assert_eq!(code(t.c.try_set_config(&bad)), Error::BadConfig as u32);
+    assert_eq!(
+        code(t.c.try_propose(&Change::Config(bad))),
+        Error::BadConfig as u32
+    );
 }
 
 #[test]
 fn set_admin_needs_both() {
     let t = setup();
     let new_admin = Address::generate(&t.e);
-    t.c.set_admin(&new_admin);
+    let id = t.c.propose(&Change::Admin(new_admin.clone()));
+    later(&t, DELAY);
+    t.c.execute(&id);
     let auths = t.e.auths();
     assert_eq!(auths.len(), 2);
+    assert_eq!(auths[1].0, new_admin);
+}
+
+// ---------- the 48-hour delay on admin changes ----------
+
+#[test]
+fn every_admin_change_waits() {
+    let t = setup();
+    let x = Address::generate(&t.e);
+    let key = BytesN::from_array(&t.e, &[3u8; 32]);
+    for ch in [
+        Change::Checker(key),
+        Change::Revoker(x.clone()),
+        Change::AddConsumer(x.clone()),
+        Change::Release(Who::Wallet(x.clone())),
+        Change::Unrevoke(Who::Wallet(x.clone())),
+        Change::Admin(x.clone()),
+    ] {
+        let id = t.c.propose(&ch);
+        assert_eq!(t.c.pending(&id).unwrap().eta, NOW + DELAY);
+        assert_eq!(code(t.c.try_execute(&id)), Error::TooEarly as u32);
+    }
+}
+
+#[test]
+fn new_consumer_waits() {
+    let t = setup();
+    let w = account(&t.e);
+    approve(&t, &w, 1, 1_000, 1);
+    let other = Address::generate(&t.e);
+    let id = t.c.propose(&Change::AddConsumer(other.clone()));
+    assert_eq!(
+        code(t.c.try_consume(&other, &w, &1)),
+        Error::NotConsumer as u32
+    );
+    later(&t, DELAY);
+    t.c.execute(&id);
+    t.c.consume(&other, &w, &1);
+}
+
+#[test]
+fn stale_proposal_lapses() {
+    let t = setup();
+    let id = t.c.propose(&Change::Revoker(Address::generate(&t.e)));
+    later(&t, DELAY + WINDOW + 1);
+    assert_eq!(code(t.c.try_execute(&id)), Error::Stale as u32);
+}
+
+#[test]
+fn executed_once() {
+    let t = setup();
+    let id = t.c.propose(&Change::Revoker(Address::generate(&t.e)));
+    later(&t, DELAY);
+    t.c.execute(&id);
+    assert_eq!(code(t.c.try_execute(&id)), Error::NoSuchChange as u32);
+}
+
+#[test]
+fn revoker_cancels_a_change() {
+    let t = setup();
+    let id =
+        t.c.propose(&Change::Checker(BytesN::from_array(&t.e, &[3u8; 32])));
+    t.c.cancel(&t.revoker, &id);
+    later(&t, DELAY);
+    assert_eq!(code(t.c.try_execute(&id)), Error::NoSuchChange as u32);
+}
+
+#[test]
+fn revoker_cannot_cancel_its_own_replacement() {
+    let t = setup();
+    let id = t.c.propose(&Change::Revoker(Address::generate(&t.e)));
+    assert_eq!(
+        code(t.c.try_cancel(&t.revoker, &id)),
+        Error::NotAllowed as u32
+    );
+    t.c.cancel(&t.admin, &id); // the admin still can
+}
+
+#[test]
+fn stranger_cannot_cancel() {
+    let t = setup();
+    let id = t.c.propose(&Change::Revoker(Address::generate(&t.e)));
+    let stranger = Address::generate(&t.e);
+    assert_eq!(
+        code(t.c.try_cancel(&stranger, &id)),
+        Error::NotAllowed as u32
+    );
+}
+
+#[test]
+fn propose_and_execute_need_admin() {
+    let t = setup();
+    let id = t.c.propose(&Change::Revoker(Address::generate(&t.e)));
+    later(&t, DELAY);
+    t.e.set_auths(&[]);
+    assert!(t
+        .c
+        .try_propose(&Change::Revoker(t.revoker.clone()))
+        .is_err());
+    assert!(t.c.try_execute(&id).is_err());
+}
+
+#[test]
+fn stop_checker_is_immediate() {
+    // A stolen checker key is stopped at once; a new key still waits 48 hours.
+    let t = setup();
+    let a = account(&t.e);
+    approve(&t, &a, 1, 1_000, 1);
+    t.c.stop_checker();
+    let w = account(&t.e);
+    let r = record(&t, &w, 2, 1_000, 2);
+    let s = sign(&t, &r);
+    assert_eq!(code(t.c.try_register(&r, &s)), Error::CheckerStopped as u32);
+    t.c.consume(&t.depositor, &a, &1); // existing approvals untouched
+}
+
+#[test]
+fn stricter_actions_stay_immediate() {
+    let t = setup();
+    let w = account(&t.e);
+    approve(&t, &w, 1, 1_000, 1);
+    t.c.revoke(&t.revoker, &Who::Wallet(w.clone()));
+    assert_eq!(t.c.status(&w), Status::Revoked);
+    t.c.hold(&Who::Wallet(w.clone()));
+    assert!(t.c.is_held(&w));
+    t.c.remove_consumer(&t.depositor);
+    assert_eq!(
+        code(t.c.try_consume(&t.depositor, &w, &1)),
+        Error::NotConsumer as u32
+    );
 }
