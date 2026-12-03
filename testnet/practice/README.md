@@ -1,6 +1,6 @@
 # Practice deployment (4 December 2026)
 
-A practice run of the whole flow on Stellar testnet, with **team stand-in keys for both outside people** and a test token (TUSDC) issued for it. It is practice, not the replay: in the replay the outside people sign with their own keys. Labelled as practice in the escrow's own title and description.
+A practice run of the whole flow on Stellar testnet, with **team stand-in keys for both outside people** and a test token (TUSDC) issued for it. It ran an earlier build of the contract, before three review fixes (escrow roles checked before funding, the pause cooldown, \`extend\` renewing every record); the script now passes the resolver multisig as a listing term, so a re-run deploys the current build. It is practice, not the replay: in the replay the outside people sign with their own keys. Labelled as practice in the escrow's own title and description.
 
 | What | Address |
 |---|---|

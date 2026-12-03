@@ -131,7 +131,7 @@ PY
 import json, sys
 json.dump({"token": "$TOK", "escrow": "$ESC", "law_firm": "$(A kp-lawfirm)",
   "admin": "$ADMIN", "pauser": "$ADMIN", "team": ["$(A kp-team1)", "$(A kp-team2)"],
-  "outside": "$(A kp-outside)", "backup": "$(A kp-backup)",
+  "outside": "$(A kp-outside)", "backup": "$(A kp-backup)", "resolver": "$RESOLVER",
   "backers": ["$(A kp-b1)", "$(A kp-b2)", "$(A kp-b3)"],
   "target": str(100 * $U), "cap": str(10000 * $U), "backers_part": str(100 * $U), "fee_bps": 0,
   "fund_deadline": $now + 6 * 3600, "end_date": $now + 30 * 86400}, open(sys.argv[1], "w"), indent=1)
