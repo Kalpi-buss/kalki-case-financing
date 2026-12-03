@@ -7,9 +7,12 @@
 //! steps are credited only when they match a resolved step. A result (Won,
 //! Settled or Lost) needs 2 of 3 approvals, one from an outside key, and waits
 //! 24 hours. The law firm pays in the backers' part of a recovery and each
-//! backer claims their share, in proportion to their deposit. Terms are fixed at listing and there
+//! backer claims their share, in proportion to their deposit. An emergency
+//! pause lapses after 14 days and never blocks refunds or claims, and a
+//! read-only call reports solvency. Terms are fixed at listing and there
 //! is no upgrade function, no token, no transfer of deposits and no personal data.
 
+mod events;
 mod types;
 
 /// Trustless Work multi-release escrow v2, pinned by WASM hash (see docs/DESIGN.md).
@@ -17,6 +20,7 @@ pub mod tw {
     soroban_sdk::contractimport!(file = "../../spike/wasm/tw_escrow_multi_release_develop_v2.wasm");
 }
 
+use events::*;
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractimpl, panic_with_error, token, vec, Address, Env, IntoVal, Symbol, Vec,
@@ -27,7 +31,10 @@ pub use types::*;
 const TTL_EXTEND: u32 = 518_400;
 const TTL_THRESHOLD: u32 = 432_000;
 /// Interface version, raised with each set of functions added.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
+
+/// An emergency pause lapses after 14 days.
+pub const PAUSE_LIMIT: u64 = 14 * 86_400;
 
 /// The wait between a result's approvals and it becoming final.
 pub const RESULT_WAIT: u64 = 86_400;
@@ -154,6 +161,17 @@ fn owed_to(s: &State, b: &Backer) -> i128 {
     (s.credited + s.recovery) * b.deposit / s.total - b.claimed
 }
 
+fn paused_until(e: &Env) -> u64 {
+    e.storage().instance().get(&Key::PausedUntil).unwrap_or(0)
+}
+
+/// Checked on each call that the pause covers; it lapses by itself.
+fn not_paused(e: &Env) {
+    if now(e) < paused_until(e) {
+        panic_with_error!(e, Error::Paused);
+    }
+}
+
 fn check_terms(e: &Env, t: &Terms) {
     if t.fee_bps != 0 {
         panic_with_error!(e, Error::FeeNotZero);
@@ -222,6 +240,7 @@ impl CaseFunding {
     pub fn deposit(e: Env, from: Address, amount: i128) {
         from.require_auth();
         let t = terms(&e);
+        not_paused(&e);
         if amount <= 0 {
             panic_with_error!(&e, Error::BadAmount);
         }
@@ -235,13 +254,18 @@ impl CaseFunding {
         if s.total + amount > t.target {
             panic_with_error!(&e, Error::OverTarget);
         }
-        token::Client::new(&e, &t.token).transfer(&from, &e.current_contract_address(), &amount);
+        token::Client::new(&e, &t.token).transfer(&from, e.current_contract_address(), &amount);
         let mut b = backer(&e, &from);
         b.deposit += amount;
         put_backer(&e, &from, &b);
         s.total += amount;
         s.booked += amount;
         put_state(&e, &s);
+        Deposited {
+            backer: from,
+            amount,
+        }
+        .publish(&e);
         bump(&e);
     }
 
@@ -266,6 +290,11 @@ impl CaseFunding {
         s.booked -= b.deposit;
         put_state(&e, &s);
         token::Client::new(&e, &t.token).transfer(&e.current_contract_address(), &who, &b.deposit);
+        Refunded {
+            backer: who,
+            amount: b.deposit,
+        }
+        .publish(&e);
         bump(&e);
         b.deposit
     }
@@ -277,6 +306,7 @@ impl CaseFunding {
     pub fn fund_escrow(e: Env, signer: Address, expected: tw::Escrow) {
         let t = terms(&e);
         require_signer(&e, &t, &signer);
+        not_paused(&e);
         let mut s = state(&e);
         if s.funded || s.total != t.target || now(&e) >= t.end_date {
             panic_with_error!(&e, Error::NotFundable);
@@ -302,6 +332,12 @@ impl CaseFunding {
             }),
         ]);
         tw::Client::new(&e, &t.escrow).fund_escrow(&me, &expected, &t.target);
+        EscrowFunded {
+            escrow: t.escrow,
+            signer,
+            amount: t.target,
+        }
+        .publish(&e);
         bump(&e);
     }
 
@@ -343,6 +379,12 @@ impl CaseFunding {
         s.credited += credit;
         s.booked += credit;
         put_state(&e, &s);
+        RefundCredited {
+            step,
+            signer,
+            amount: credit,
+        }
+        .publish(&e);
         bump(&e);
         credit
     }
@@ -378,6 +420,11 @@ impl CaseFunding {
         s.credited += credit;
         s.booked += credit;
         put_state(&e, &s);
+        SweepCredited {
+            signer,
+            amount: credit,
+        }
+        .publish(&e);
         bump(&e);
         credit
     }
@@ -387,6 +434,7 @@ impl CaseFunding {
     pub fn approve_result(e: Env, signer: Address, outcome: Outcome) {
         let t = terms(&e);
         require_signer(&e, &t, &signer);
+        not_paused(&e);
         if !state(&e).funded {
             panic_with_error!(&e, Error::NotFunded);
         }
@@ -404,11 +452,17 @@ impl CaseFunding {
         if p.approvals.contains(&signer) {
             panic_with_error!(&e, Error::AlreadyApproved);
         }
-        p.approvals.push_back(signer);
+        p.approvals.push_back(signer.clone());
         if p.approvals.len() >= 2 && p.approvals.iter().any(|a| is_outside(&t, &a)) {
             p.final_at = now(&e) + RESULT_WAIT;
         }
         e.storage().instance().set(&Key::Result, &p);
+        ResultApproved {
+            signer,
+            outcome,
+            final_at: p.final_at,
+        }
+        .publish(&e);
         bump(&e);
     }
 
@@ -427,6 +481,7 @@ impl CaseFunding {
             panic_with_error!(&e, Error::WaitOver);
         }
         e.storage().instance().remove(&Key::Result);
+        ResultCancelled { signer }.publish(&e);
         bump(&e);
     }
 
@@ -445,6 +500,7 @@ impl CaseFunding {
     pub fn pay_in(e: Env, amount: i128) {
         let t = terms(&e);
         t.law_firm.require_auth();
+        not_paused(&e);
         match final_result(&e) {
             None => panic_with_error!(&e, Error::NotFinal),
             Some(Outcome::Lost) => panic_with_error!(&e, Error::NoRecovery),
@@ -459,12 +515,17 @@ impl CaseFunding {
         }
         token::Client::new(&e, &t.token).transfer(
             &t.law_firm,
-            &e.current_contract_address(),
+            e.current_contract_address(),
             &amount,
         );
         s.recovery += amount;
         s.booked += amount;
         put_state(&e, &s);
+        RecoveryPaidIn {
+            amount,
+            total: s.recovery,
+        }
+        .publish(&e);
         bump(&e);
     }
 
@@ -492,6 +553,11 @@ impl CaseFunding {
         s.booked -= pay;
         put_state(&e, &s);
         token::Client::new(&e, &t.token).transfer(&e.current_contract_address(), &who, &pay);
+        Claimed {
+            backer: who,
+            amount: pay,
+        }
+        .publish(&e);
         bump(&e);
         pay
     }
@@ -504,6 +570,63 @@ impl CaseFunding {
     /// Whether a step's refund has been recorded, and for how much.
     pub fn step_credit(e: Env, step: u32) -> Option<i128> {
         e.storage().persistent().get(&Key::Step(step))
+    }
+
+    /// The admin multisig or the pauser sets the emergency pause. It lapses 14
+    /// days later by itself and never blocks refunds or claims.
+    pub fn pause(e: Env, by: Address) {
+        let t = terms(&e);
+        if by != t.admin && by != t.pauser {
+            panic_with_error!(&e, Error::NotAdmin);
+        }
+        by.require_auth();
+        let until = now(&e) + PAUSE_LIMIT;
+        e.storage().instance().set(&Key::PausedUntil, &until);
+        PauseSet { by, until }.publish(&e);
+        bump(&e);
+    }
+
+    /// The admin multisig lifts the pause early.
+    pub fn unpause(e: Env, by: Address) {
+        let t = terms(&e);
+        if by != t.admin {
+            panic_with_error!(&e, Error::NotAdmin);
+        }
+        by.require_auth();
+        e.storage().instance().set(&Key::PausedUntil, &0u64);
+        PauseSet { by, until: 0 }.publish(&e);
+        bump(&e);
+    }
+
+    /// Whether the pause is on now.
+    pub fn paused(e: Env) -> bool {
+        now(&e) < paused_until(&e)
+    }
+
+    /// What the contract holds and owes. Money still in the escrow is shown on
+    /// its own line.
+    pub fn solvency(e: Env) -> Solvency {
+        let t = terms(&e);
+        let s = state(&e);
+        let held = token::Client::new(&e, &t.token).balance(&e.current_contract_address());
+        let (owed, in_escrow) = if s.funded {
+            let esc = tw::Client::new(&e, &t.escrow).get_escrow();
+            let open: i128 = esc
+                .milestones
+                .iter()
+                .filter(|m| !m.released && !m.dispute.resolved)
+                .map(|m| m.amount)
+                .sum();
+            (s.credited + s.recovery - s.claimed, open)
+        } else {
+            (s.total - s.refunded, 0)
+        };
+        Solvency {
+            held,
+            owed,
+            in_escrow,
+            solvent: held >= owed,
+        }
     }
 
     /// Renews the case's storage life. Anyone may call it.

@@ -4,7 +4,7 @@
 
 Backers finance one US court case, step by step, on the Stellar test network. This repository is the code for the Stellar Instawards sprint (1 to 30 December 2026). The full design is in [docs/DESIGN.md](docs/DESIGN.md).
 
-**Status: starting skeleton.** Nothing here moves money. Testnet and test USDC only. Nothing built before 1 December 2026 is billed to the sprint.
+**Status: case funding contract written and tested locally (61 tests); not yet deployed.** Nothing here moves real money. Testnet and test USDC only. Nothing built before 1 December 2026 is billed to the sprint.
 
 ## What case financing is
 
@@ -19,18 +19,18 @@ Backers finance one US court case, step by step, on the Stellar test network. Th
 
 ## What exists today
 
-A starting skeleton in the Scaffold Stellar layout:
+In the Scaffold Stellar layout:
 
 | Path | What it holds |
 |---|---|
-| `contracts/case_funding` | The case funding contract: an empty interface (`version()` returns 0) and one test |
+| `contracts/case_funding` | The case funding contract: listing terms, deposits and full refunds, one-call escrow funding, refund crediting, result with a 24-hour wait, recovery pay-in and claims in proportion, a 14-day pause that never blocks refunds or claims, a solvency call, one event per action. 61 tests, many against the pinned escrow WASM |
 | `environments.toml` | Local and testnet network settings. No mainnet |
 | `packages/client` | Placeholder: the TypeScript client is built and published to npm during the sprint |
 | `src/` | Empty: the web app goes here |
 | `spike/` | The escrow funding test, done before the sprint and not billed. See [spike/README.md](spike/README.md) |
 | `.github/workflows/ci.yml` | Format check and `cargo test` on every push and pull request |
 
-The case funding contract is a stub. Its one test passes in CI on every push (format check and `cargo test --workspace`, soroban-sdk 29.0.1).
+Its tests run in CI on every push (format check and `cargo test --workspace`, soroban-sdk 29.0.1).
 
 Nothing built before the sprint is part of it, and no other code is copied in. The escrow WASM is already pinned by hash (see [docs/DESIGN.md](docs/DESIGN.md)). The hour log `HOURS.md` starts on 1 December 2026 and is kept daily.
 
