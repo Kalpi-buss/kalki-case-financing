@@ -10,6 +10,7 @@ There is no hosted indexer. The follow page reads one JSON file per case, made b
 - **Where it is published:** committed to this repository at `testnet/<case>/events.json` (for the practice run, `testnet/practice/events.json`). The web app serves that file as it is; nothing else is hosted.
 - **How often:** the team runs it once a day and after every signing session, and commits the file. It must run at least once every 6 days: SDF's testnet RPC keeps events for 7 days (a retention window of 120,960 ledgers), and the script refuses to run, writing nothing, if events it has not yet exported are already gone.
 - **What the page shows:** `last_ledger` (the latest ledger the export covered) and `exported_at` (UTC), next to the events, so a reader can see how fresh the page is. For the current state of a step the page also reads `get_escrow`.
+- **Transaction links:** each event carries `tx_hash`, its transaction's hash from RPC `getEvents` (the Stellar CLI's decoded output drops it), so the page links every approval, release and claim to its transaction in an explorer.
 - **Incremental:** each run adds only new events (by RPC id), so history older than the retention window stays in the file once exported.
 
 ```bash
