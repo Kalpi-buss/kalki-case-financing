@@ -209,3 +209,65 @@ fn sweep_before_funding_refused() {
     let c = s.deploy();
     assert_eq!(err(c.try_record_sweep(&s.team0())), Error::NotFunded);
 }
+
+/// Funding an escrow built with `change` is refused with EscrowMismatch, and no
+/// money moves.
+fn refused_if(change: impl Fn(&Setup, &mut tw::Escrow)) {
+    let mut s = Setup::new();
+    let s2 = Setup {
+        e: s.e.clone(),
+        token: s.token.clone(),
+        terms: s.terms.clone(),
+        backers: s.backers.clone(),
+        outsider: s.outsider.clone(),
+    };
+    let esc = s.with_escrow_where(|x| change(&s2, x));
+    let c = s.deploy();
+    s.fill(&c);
+    assert_eq!(
+        err(c.try_fund_escrow(&s.team0(), &esc.props)),
+        Error::EscrowMismatch
+    );
+    assert_eq!(s.tok().balance(&c.address), 100 * U);
+}
+
+#[test]
+fn escrow_with_a_team_release_signer_refused() {
+    refused_if(|s, x| x.roles.release_signers = vec![&s.e, s.terms.outside.clone(), s.team0()]);
+}
+
+#[test]
+fn escrow_with_other_approvers_refused() {
+    refused_if(|s, x| {
+        x.roles.approvers = vec![
+            &s.e,
+            s.outsider.clone(),
+            s.team0(),
+            s.terms.team.get(1).unwrap(),
+        ]
+    });
+}
+
+#[test]
+fn escrow_with_another_dispute_resolver_refused() {
+    refused_if(|s, x| x.roles.dispute_resolvers = vec![&s.e, s.outsider.clone()]);
+}
+
+#[test]
+fn escrow_with_another_admin_refused() {
+    refused_if(|s, x| x.roles.admin = s.outsider.clone());
+}
+
+#[test]
+fn escrow_with_a_step_paid_to_someone_else_refused() {
+    refused_if(|s, x| {
+        let mut m = x.milestones.get(2).unwrap();
+        m.receiver = s.outsider.clone();
+        x.milestones.set(2, m);
+    });
+}
+
+#[test]
+fn escrow_with_another_service_provider_refused() {
+    refused_if(|s, x| x.roles.service_providers = vec![&s.e, s.outsider.clone()]);
+}

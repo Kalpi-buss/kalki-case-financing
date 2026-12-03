@@ -24,6 +24,8 @@ pub struct Terms {
     pub outside: Address,
     /// The named outside backup.
     pub backup: Address,
+    /// The escrow's dispute resolver: the resolver multisig (needs an outside key).
+    pub resolver: Address,
     /// Approved backer addresses. Only these may deposit.
     pub backers: Vec<Address>,
     /// Deposits stop at the target; the escrow is funded with exactly this amount.

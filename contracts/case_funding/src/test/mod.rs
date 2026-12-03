@@ -101,6 +101,7 @@ impl Setup {
             team: vec![&e, Address::generate(&e), Address::generate(&e)],
             outside: Address::generate(&e),
             backup: Address::generate(&e),
+            resolver: Address::generate(&e),
             backers: vec![
                 &e,
                 backers[0].clone(),
@@ -137,12 +138,16 @@ impl Setup {
     /// Approvers: the outside signer and both team signers, any 2. Release
     /// signers: the outside signer and the backup.
     pub fn with_escrow(&mut self) -> Escrow {
+        self.with_escrow_where(|_| {})
+    }
+
+    /// As `with_escrow`, with `change` applied to the escrow before it is
+    /// initialised, to build an escrow that does not match the listing.
+    pub fn with_escrow_where(&mut self, change: impl Fn(&mut tw::Escrow)) -> Escrow {
         let e = &self.e;
-        let admin = Address::generate(e);
-        let resolver = Address::generate(e);
+        let admin = self.terms.admin.clone();
+        let resolver = self.terms.resolver.clone();
         let tw_fee = Address::generate(e);
-        let hash = e.deployer().upload_contract_wasm(tw::WASM);
-        let id = e.register(tw::WASM, (admin.clone(), hash));
         let t = &self.terms;
         let step = |amount: i128| tw::Milestone {
             description: String::from_str(e, "step"),
@@ -162,7 +167,7 @@ impl Setup {
             released: false,
             receiver: t.law_firm.clone(),
         };
-        let props = tw::Escrow {
+        let mut props = tw::Escrow {
             engagement_id: String::from_str(e, "case-1"),
             title: String::from_str(e, "replay"),
             description: String::from_str(e, "test case"),
@@ -187,6 +192,10 @@ impl Setup {
             },
             milestones: vec![e, step(30 * U), step(30 * U), step(40 * U)],
         };
+        change(&mut props);
+        // The escrow's constructor admin must be the admin named in its roles.
+        let hash = e.deployer().upload_contract_wasm(tw::WASM);
+        let id = e.register(tw::WASM, (props.roles.admin.clone(), hash));
         let client = tw::Client::new(e, &id);
         client.initialize_escrow(&props);
         self.terms.escrow = id.clone();

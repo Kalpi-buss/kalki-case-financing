@@ -16,7 +16,7 @@ pub mod tw {
 
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
-    contract, contractimpl, panic_with_error, token, vec, Address, Env, IntoVal, Symbol,
+    contract, contractimpl, panic_with_error, token, vec, Address, Env, IntoVal, Symbol, Vec,
 };
 pub use types::*;
 
@@ -89,6 +89,40 @@ fn uncounted(e: &Env, t: &Terms, s: &State) -> i128 {
     (held - s.booked).max(0)
 }
 
+/// The escrow must match the listing before it is funded: token, total and a
+/// zero platform fee; only the outside signer and the backup can release; the
+/// approvers are the outside signer and the two team signers; the resolver
+/// multisig resolves; the admin multisig administers; the law firm is the only
+/// service provider and receives every step.
+fn escrow_matches(e: &Env, t: &Terms, x: &tw::Escrow) -> bool {
+    let r = &x.roles;
+    let sum: i128 = x.milestones.iter().map(|m| m.amount).sum();
+    let same_set = |got: &Vec<Address>, want: &Vec<Address>| {
+        got.len() == want.len()
+            && want.iter().all(|w| got.contains(&w))
+            && got.iter().all(|g| want.contains(&g))
+    };
+    let approvers = vec![
+        e,
+        t.outside.clone(),
+        t.team.get_unchecked(0),
+        t.team.get_unchecked(1),
+    ];
+    x.trustline.address == t.token
+        && sum == t.target
+        && x.platform_fee == 0
+        && same_set(
+            &r.release_signers,
+            &vec![e, t.outside.clone(), t.backup.clone()],
+        )
+        && same_set(&r.approvers, &approvers)
+        && same_set(&r.dispute_resolvers, &vec![e, t.resolver.clone()])
+        && same_set(&r.service_providers, &vec![e, t.law_firm.clone()])
+        && r.admin == t.admin
+        && !x.milestones.is_empty()
+        && x.milestones.iter().all(|m| m.receiver == t.law_firm)
+}
+
 fn check_terms(e: &Env, t: &Terms) {
     if t.fee_bps != 0 {
         panic_with_error!(e, Error::FeeNotZero);
@@ -104,6 +138,9 @@ fn check_terms(e: &Env, t: &Terms) {
         || t.fund_deadline <= now(e)
         || t.end_date <= t.fund_deadline
         || t.outside == t.backup
+        || t.resolver == t.outside
+        || t.resolver == t.backup
+        || t.team.contains(&t.resolver)
         || t.team.contains(&t.outside)
         || t.team.contains(&t.backup)
         || t.team.get_unchecked(0) == t.team.get_unchecked(1);
@@ -203,9 +240,9 @@ impl CaseFunding {
     }
 
     /// Funds the escrow with exactly the target, in one call, once the target is
-    /// reached. `expected` is the escrow as the listing agreed it; Trustless Work
-    /// refuses the call if the stored escrow differs, so changed roles, receivers
-    /// or amounts stop the funding.
+    /// reached. `expected` must match the listing (see `escrow_matches`), and
+    /// Trustless Work refuses the call if its stored escrow differs from
+    /// `expected`, so the escrow's real roles, receivers and amounts are checked.
     pub fn fund_escrow(e: Env, signer: Address, expected: tw::Escrow) {
         let t = terms(&e);
         require_signer(&e, &t, &signer);
@@ -213,8 +250,7 @@ impl CaseFunding {
         if s.funded || s.total != t.target || now(&e) >= t.end_date {
             panic_with_error!(&e, Error::NotFundable);
         }
-        let sum: i128 = expected.milestones.iter().map(|m| m.amount).sum();
-        if expected.trustline.address != t.token || sum != t.target || expected.platform_fee != 0 {
+        if !escrow_matches(&e, &t, &expected) {
             panic_with_error!(&e, Error::EscrowMismatch);
         }
         s.funded = true;
