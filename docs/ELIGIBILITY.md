@@ -2,7 +2,7 @@
 
 **Not part of the sprint.** Later-phase work for a testnet rehearsal after 30 December 2026. It is not billed to the Instawards award, not logged in `HOURS.md`, not deployed, and the case funding contract does not call it. In the sprint the approved backer addresses are fixed at listing and held by the team, with no personal data anywhere. Planning, not legal advice: counsel decides who may take part.
 
-Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 46 tests).
+Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 47 tests) and [`packages/checker`](../packages/checker) (the off-chain signer and signer watcher, 22 tests).
 
 ## What it does
 
@@ -50,15 +50,21 @@ These are **not** closed by code, and need people, process and the law:
 | Gap | Why code cannot close it | Control |
 |---|---|---|
 | An insider or a stolen checker key invents new people (fresh holder ids) | the chain cannot know a holder id is real | the limits above bound the damage; every record carries a decision hash, and an outside reviewer matches each approved wallet to a check result every quarter; approvals are public events |
-| Adding a stranger as a signer on an approved classic account | a contract cannot read an account's signers | an off-chain watcher compares the signer set with the hash in the record and revokes on change; a short window remains |
+| Adding a stranger as a signer on an approved classic account | a contract cannot read an account's signers | `packages/checker/src/watch.js` compares the signer set with the hash in the record and reports the wallet for revoking; tried on testnet 4 Dec 2026 (an added signer was flagged on the next read). A window remains between the change and the revoke, as long as the watch interval |
 | Handing over the whole secret key | indistinguishable from the owner | payouts only to the depositing address, written terms, wallet screening of where deposits come from |
 | A straw backer (a clean person deposits for a blocked one) | the money and wallet look clean | beneficial-owner statement, source of funds above a threshold, chain analytics |
 | A deepfake passes the identity check | vendor side | vendor liveness checks; accreditation needs third-party evidence |
 | The admin multisig and the revoker acting together | the two roles together are trusted by design | 48 hours of public notice before any loosening change, so backers and outside people can see it coming; hold the revoker and admin keys with different people |
 | Phishing for a SEP-10 signature | off chain | SEP-10 challenges name the home domain; backers told never to share a secret key |
 
+## Signer and record agree byte for byte
+
+`contracts/eligibility/testdata/record_vector.json` holds one fixed record, its XDR and its signature under a public test seed. The contract's `vector` test checks the contract encodes that record to exactly those bytes and accepts that signature; `packages/checker` checks the off-chain signer produces the same bytes and signature. If either side changes how a record is encoded, CI fails on that side. Regenerate only on purpose: `UPDATE_VECTOR=1 cargo test -p eligibility vector`.
+
+At approval the checker also refuses accounts whose signers it cannot name (`concerns` in `signers.js`): a second signer, a master key that cannot sign, a pre-authorised transaction or hash signer.
+
 ## Next steps
 
-- A test vector: the XDR of a fixed record, so the off-chain signer (TypeScript) is proven to sign exactly what the contract verifies.
-- The off-chain checker service and the signer watcher, using a vendor's test mode and made-up identities only.
+- The checker service around these pieces, using a vendor's test mode and made-up identities only.
+- Watch interval and who acts on a report (the revoker), written as a runbook.
 - An outside audit before any real money.

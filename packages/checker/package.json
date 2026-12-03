@@ -1,0 +1,16 @@
+{
+  "name": "@kalki/checker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Off-chain side of the eligibility registry: signs records, makes holder ids and signer-set hashes, and watches approved wallets. Not part of the sprint.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/",
+    "watch-signers": "node src/watch.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

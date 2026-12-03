@@ -718,3 +718,71 @@ fn stricter_actions_stay_immediate() {
         Error::NotConsumer as u32
     );
 }
+
+// ---------- the shared test vector ----------
+//
+// The off-chain checker (packages/checker) must sign exactly the bytes this contract
+// verifies. testdata/record_vector.json holds a fixed record, its XDR and its signature
+// under a fixed test seed; both sides check against it. Regenerate with
+// UPDATE_VECTOR=1 cargo test -p eligibility vector.
+
+fn hex(b: &[u8]) -> std::string::String {
+    b.iter().map(|x| std::format!("{:02x}", x)).collect()
+}
+
+#[test]
+fn vector() {
+    let e = Env::default();
+    let net = e
+        .crypto()
+        .sha256(&Bytes::from_slice(&e, b"Test SDF Network ; September 2015"));
+    let rec = Record {
+        network: net.to_bytes(),
+        registry: Address::from_str(
+            &e,
+            "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        ),
+        backer: Address::from_str(
+            &e,
+            "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ",
+        ),
+        holder: b32(&e, 0x11),
+        tier: 2,
+        cap: 1_000_0000000,
+        signers: b32(&e, 0x22),
+        issued_at: 1_800_000_000,
+        expiry: 1_800_000_000 + 90 * D,
+        nonce: b32(&e, 0x33),
+        decision: b32(&e, 0x44),
+    };
+    let seed = [7u8; 32];
+    let key = SigningKey::from_bytes(&seed);
+    let msg = rec.clone().to_xdr(&e);
+    let mut buf = std::vec::Vec::new();
+    for b in msg.iter() {
+        buf.push(b);
+    }
+    let sig = key.sign(&buf).to_bytes();
+    let json = std::format!(
+        "{{\n  \"note\": \"Test vector only. The seed is public and must never hold anything.\",\n  \"seed\": \"{}\",\n  \"checker_public\": \"{}\",\n  \"record\": {{\n    \"network\": \"{}\",\n    \"registry\": \"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC\",\n    \"backer\": \"GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ\",\n    \"holder\": \"{}\",\n    \"tier\": 2,\n    \"cap\": \"10000000000\",\n    \"signers\": \"{}\",\n    \"issued_at\": \"1800000000\",\n    \"expiry\": \"{}\",\n    \"nonce\": \"{}\",\n    \"decision\": \"{}\"\n  }},\n  \"xdr\": \"{}\",\n  \"signature\": \"{}\"\n}}\n",
+        hex(&seed),
+        hex(&key.verifying_key().to_bytes()),
+        hex(&net.to_array()),
+        hex(&[0x11; 32]),
+        hex(&[0x22; 32]),
+        1_800_000_000 + 90 * D,
+        hex(&[0x33; 32]),
+        hex(&[0x44; 32]),
+        hex(&buf),
+        hex(&sig),
+    );
+    let path = std::concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/record_vector.json");
+    if std::env::var("UPDATE_VECTOR").is_ok() {
+        std::fs::write(path, &json).unwrap();
+    }
+    let on_disk = std::fs::read_to_string(path).expect("run once with UPDATE_VECTOR=1");
+    assert_eq!(
+        on_disk, json,
+        "record encoding changed: the off-chain signer must change too"
+    );
+}

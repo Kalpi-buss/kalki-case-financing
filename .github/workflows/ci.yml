@@ -20,3 +20,16 @@ jobs:
         run: cargo test --workspace
       - name: Spike test (contract funds the pinned Trustless Work escrow)
         run: cargo test --manifest-path spike/Cargo.toml
+  checker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/checker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Test (signer matches the contract's vector byte for byte)
+        run: npm test
