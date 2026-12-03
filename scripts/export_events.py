@@ -11,7 +11,8 @@ SDF's testnet RPC) stays in the file once exported.
         [--from-ledger N] [--network testnet]
 
 The file holds: network, contract ids, exported_at (UTC), last_ledger (the
-latest ledger the export covered) and events sorted by their RPC id. The follow
+latest ledger the export covered) and events sorted by their RPC id, each with
+its transaction hash (tx_hash), so the page can link the approval or release. The follow
 page shows last_ledger and exported_at, so a reader sees how fresh it is.
 """
 import argparse
@@ -25,14 +26,31 @@ RPC = {"testnet": "https://soroban-testnet.stellar.org"}
 WINDOW = 9_999  # RPC scans at most 10,000 ledgers per request
 
 
-def rpc(network, method):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method})
+def rpc(network, method, params=None):
+    msg = {"jsonrpc": "2.0", "id": 1, "method": method}
+    if params is not None:
+        msg["params"] = params
+    body = json.dumps(msg)
     out = subprocess.run(["curl", "-sS", "--max-time", "30", RPC[network], "-H",
                           "Content-Type: application/json", "-d", body],
                          capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit(f"RPC {method} failed: {out.stderr.strip()}")
-    return json.loads(out.stdout)["result"]
+    reply = json.loads(out.stdout)
+    if "error" in reply:
+        sys.exit(f"RPC {method} failed: {reply['error']}")
+    return reply["result"]
+
+
+def tx_hashes(network, ids, start):
+    """RPC id -> transaction hash for the same scan the CLI made. The CLI's
+    decoded output drops the hash; getEvents keeps it."""
+    res = rpc(network, "getEvents", {
+        "startLedger": start,
+        "filters": [{"type": "contract", "contractIds": ids}],
+        "pagination": {"limit": 1000},
+    })
+    return {e["id"]: e.get("txHash") for e in res.get("events", [])}
 
 
 def fetch(network, ids, start):
@@ -78,6 +96,10 @@ def main():
     while s <= latest:
         got = fetch(a.network, ids, s)
         fresh = [e for e in got if e["id"] not in seen]
+        if fresh:
+            hashes = tx_hashes(a.network, ids, s)
+            for e in fresh:
+                e["tx_hash"] = hashes.get(e["id"])
         for e in fresh:
             seen.add(e["id"])
         new += fresh
