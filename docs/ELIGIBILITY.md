@@ -1,0 +1,61 @@
+# Eligibility registry: who may put money in
+
+**Not part of the sprint.** Later-phase work for a testnet rehearsal after 30 December 2026. It is not billed to the Instawards award, not logged in `HOURS.md`, not deployed, and the case funding contract does not call it. In the sprint the approved backer addresses are fixed at listing and held by the team, with no personal data anywhere. Planning, not legal advice: counsel decides who may take part.
+
+Code: [`contracts/eligibility`](../contracts/eligibility) (soroban-sdk 29.0.1, 36 tests).
+
+## What it does
+
+1. People and businesses are checked off chain: identity, owners, sanctions, wallet screening, where they live, the participation rule counsel chooses, source of funds above a threshold.
+2. A checker key signs a short record for one wallet: network, this registry, the wallet, an opaque holder id (a keyed hash for one person or entity), tier, cap, a hash of the account's signers, issue and expiry times, a nonce, and a salted hash of the checker's decision. No name, document, country or birth date.
+3. The backer submits the record from that same wallet (`register`). The registry checks the signature, the network and registry, the dates, the cap, the wallet type, the nonce, and the revoked and held lists, then stores an approval.
+4. A later contract that takes deposits asks the registry to `consume` an amount before it accepts a deposit. The registry checks the approval is live and not revoked or held, and that neither the wallet's cap nor the holder's cap is passed.
+5. Refunds and claims never need a current approval. A deposit contract checks only `is_held` on payouts, which is true only under a sanctions hold set by the admin.
+
+## Roles
+
+| Role | Holds | Can | Cannot |
+|---|---|---|---|
+| Admin | the admin multisig (outside key needed, as in DESIGN.md) | rotate the checker key, set limits, accept deposit contracts and wallet code, hold and release, undo a revocation | approve a wallet without a checker signature |
+| Revoker | an operations account | revoke a wallet or a holder at once | undo a revocation, approve, hold |
+| Checker key | an ed25519 key in a hardware device, apart from team keys | sign records | move money, change limits, approve longer than `max_ttl`, above `person_cap`, or more than `daily_new` new wallets a day |
+| Deposit contract | its own address, accepted by the admin | consume an approved wallet's allowance | consume for a wallet that is not approved |
+
+## Can anyone get around it?
+
+No design stops every route. These are closed in code and each has a test:
+
+| Attempt | What stops it |
+|---|---|
+| Forge or edit a record (raise the cap, change the wallet) | ed25519 signature over the whole record |
+| Use someone else's record | `backer.require_auth()`: only that wallet can submit it |
+| Replay a record on another network or registry | network id and registry address are inside the signed record |
+| Reuse a record | nonce used once |
+| Stolen checker key issues long approvals | `max_ttl` on chain (default 90 days, the life of a 506(c) letter) |
+| Stolen checker key issues huge caps | `person_cap` per record and per holder across all wallets |
+| Stolen checker key approves many wallets | `daily_new` new wallets per 24 hours |
+| Move an approved wallet to another person | a wallet stays with its first holder |
+| A contract wallet whose own code lets anyone sign | only classic accounts, or contract wallets whose code hash the admin accepted |
+| An asset contract posing as a backer | refused |
+| An unknown contract draining allowances | only accepted deposit contracts, which must sign |
+| A revoked person's other wallets | revoking a holder covers every wallet and every new record for it |
+| Anyone revoking, or the revoker undoing a revocation | role checks; only the admin undoes |
+
+These are **not** closed by code, and need people, process and the law:
+
+| Gap | Why code cannot close it | Control |
+|---|---|---|
+| An insider or a stolen checker key invents new people (fresh holder ids) | the chain cannot know a holder id is real | the limits above bound the damage; every record carries a decision hash, and an outside reviewer matches each approved wallet to a check result every quarter; approvals are public events |
+| Adding a stranger as a signer on an approved classic account | a contract cannot read an account's signers | an off-chain watcher compares the signer set with the hash in the record and revokes on change; a short window remains |
+| Handing over the whole secret key | indistinguishable from the owner | payouts only to the depositing address, written terms, wallet screening of where deposits come from |
+| A straw backer (a clean person deposits for a blocked one) | the money and wallet look clean | beneficial-owner statement, source of funds above a threshold, chain analytics |
+| A deepfake passes the identity check | vendor side | vendor liveness checks; accreditation needs third-party evidence |
+| The admin multisig (an outside key and a team key together) rotates the checker or releases a hold | the admin is trusted by design | all admin acts are public events; a delay on admin changes is the next step |
+| Phishing for a SEP-10 signature | off chain | SEP-10 challenges name the home domain; backers told never to share a secret key |
+
+## Next steps
+
+- A delay (for example 48 hours) on `set_checker`, `set_config` and `release`, with public pending events.
+- A test vector: the XDR of a fixed record, so the off-chain signer (TypeScript) is proven to sign exactly what the contract verifies.
+- The off-chain checker service and the signer watcher, using a vendor's test mode and made-up identities only.
+- An outside audit before any real money.
