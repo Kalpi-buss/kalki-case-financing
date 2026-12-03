@@ -3,8 +3,8 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks, type ISupportedWallet, type ModuleInterface } from "@creit.tech/stellar-wallets-kit/types";
 import { NETWORK } from "./config";
-import { PRACTICE_KEY_ID, PracticeKeyModule } from "./practiceKey";
 
+/** The practice key wallet is in the bundle only when this is set at build time: the import below sits behind it. */
 export const PRACTICE_KEY_WALLET = import.meta.env.VITE_PRACTICE_KEY_WALLET === "1";
 
 type Phase = "idle" | "waiting" | "connected" | "wrong-network" | "error";
@@ -26,6 +26,7 @@ type Wallet = {
 const Ctx = createContext<Wallet | null>(null);
 
 let started = false;
+let ready: Promise<void> = Promise.resolve();
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -40,22 +41,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!started) {
       started = true;
-      const modules: ModuleInterface[] = defaultModules();
-      if (PRACTICE_KEY_WALLET) {
-        modules.unshift(
-          new PracticeKeyModule(
-            () =>
-              new Promise<string>((resolve, reject) => {
-                pending.current = { resolve, reject };
-                setPromptOpen(true);
-              }),
-          ),
-        );
-      }
-      StellarWalletsKit.init({ modules, network: Networks.TESTNET });
+      ready = (async () => {
+        const modules: ModuleInterface[] = defaultModules();
+        if (PRACTICE_KEY_WALLET) {
+          const { PracticeKeyModule } = await import("./practiceKey");
+          modules.unshift(
+            new PracticeKeyModule(
+              () =>
+                new Promise<string>((resolve, reject) => {
+                  pending.current = { resolve, reject };
+                  setPromptOpen(true);
+                }),
+            ),
+          );
+        }
+        StellarWalletsKit.init({ modules, network: Networks.TESTNET });
+      })();
     }
-    StellarWalletsKit.refreshSupportedWallets()
-      .then((w) => setWallets(PRACTICE_KEY_WALLET ? w : w.filter((x) => x.id !== PRACTICE_KEY_ID)))
+    ready
+      .then(() => StellarWalletsKit.refreshSupportedWallets())
+      .then((w) => setWallets(w))
       .catch(() => setWallets([]));
   }, []);
 

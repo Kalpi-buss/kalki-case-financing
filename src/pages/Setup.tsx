@@ -173,7 +173,7 @@ export function Setup() {
               {!w.wallets.length && <p className="small">Looking for wallets…</p>}
             </div>
             <p className="help">
-              No wallet yet? <Ext href="https://www.freighter.app/">Get Freighter</Ext>. Or <Link to="/cases">follow cases without a wallet</Link>.
+              No wallet yet? <Ext tall href="https://www.freighter.app/">Get Freighter</Ext>. Or <Link className="tall" to="/cases">follow cases without a wallet</Link>.
               {PRACTICE_KEY_WALLET && " This build also offers a practice key wallet, for team-held test wallets only."}
             </p>
           </>
