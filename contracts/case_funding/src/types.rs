@@ -1,0 +1,94 @@
+use soroban_sdk::{contracterror, contracttype, Address, Vec};
+
+/// 10,000 test USDC at 7 decimals: the largest cap a listing may set.
+pub const MAX_CAP: i128 = 10_000 * 10_000_000;
+
+/// Listing terms. Fixed once, at deployment, and never changed: the contract
+/// has no setter and no upgrade function.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Terms {
+    /// The token backers deposit: Circle's testnet USDC through its Stellar Asset Contract.
+    pub token: Address,
+    /// The case's Trustless Work multi-release v2 escrow.
+    pub escrow: Address,
+    /// The law firm's test account. It pays in the backers' part of a recovery.
+    pub law_firm: Address,
+    /// The admin multisig (needs an outside key). Also unpauses.
+    pub admin: Address,
+    /// May set the emergency pause.
+    pub pauser: Address,
+    /// The two team signers.
+    pub team: Vec<Address>,
+    /// The outside signer.
+    pub outside: Address,
+    /// The named outside backup.
+    pub backup: Address,
+    /// Approved backer addresses. Only these may deposit.
+    pub backers: Vec<Address>,
+    /// Deposits stop at the target; the escrow is funded with exactly this amount.
+    pub target: i128,
+    /// At most MAX_CAP.
+    pub cap: i128,
+    /// The most the law firm pays in from a recovery for the backers.
+    pub backers_part: i128,
+    /// Platform fee in basis points. Must be 0 in this sprint.
+    pub fee_bps: u32,
+    /// Unix seconds. Deposits close here; if the target is missed, refunds open.
+    pub fund_deadline: u64,
+    /// Unix seconds. After this, an unfunded case refunds and a funded case lets
+    /// backers claim what is left even without a result.
+    pub end_date: u64,
+}
+
+/// Running totals, in token base units.
+#[contracttype]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct State {
+    /// Sum of all deposits.
+    pub total: i128,
+    /// Sum of deposits paid back because the case was not funded.
+    pub refunded: i128,
+    /// What the contract's own functions say it holds. A token transfer that did
+    /// not come through them is never added here.
+    pub booked: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Backer {
+    pub deposit: i128,
+    pub refunded: bool,
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub enum Key {
+    Terms,
+    State,
+    Backer(Address),
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Error {
+    /// A listing term is out of range or inconsistent.
+    BadTerms = 1,
+    /// The cap is above 10,000 test USDC.
+    CapTooHigh = 2,
+    /// The platform fee is not 0.
+    FeeNotZero = 3,
+    /// The address is not an approved backer.
+    NotBacker = 4,
+    /// Amount must be above zero.
+    BadAmount = 5,
+    /// Deposits are closed (deadline passed or case funded).
+    DepositsClosed = 6,
+    /// The deposit would take the total above the target.
+    OverTarget = 7,
+    /// Refunds are not open: the deadline has not passed, or the target was reached.
+    RefundNotOpen = 8,
+    /// Nothing to pay this backer.
+    NothingOwed = 9,
+}
