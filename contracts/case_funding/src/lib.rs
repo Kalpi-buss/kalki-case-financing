@@ -615,6 +615,13 @@ impl CaseFunding {
         bump(&e);
     }
 
+    /// Unix seconds when the current pause lapses, or when the last pause ended
+    /// (lapsed or lifted); 0 if the case was never paused. The pause is on while
+    /// the ledger time is before this; a new pause may start 14 days after it.
+    pub fn paused_until(e: Env) -> u64 {
+        paused_until(&e)
+    }
+
     /// Whether the pause is on now.
     pub fn paused(e: Env) -> bool {
         now(&e) < paused_until(&e)
