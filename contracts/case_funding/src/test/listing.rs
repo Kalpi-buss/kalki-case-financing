@@ -23,7 +23,7 @@ fn refused(s: &Setup, want: Error) {
 fn listing_keeps_terms_and_starts_empty() {
     let s = Setup::new();
     let c = s.deploy();
-    assert_eq!(c.version(), 1);
+    assert_eq!(c.version(), crate::VERSION);
     assert_eq!(c.terms(), s.terms);
     assert_eq!(c.state().total, 0);
 }

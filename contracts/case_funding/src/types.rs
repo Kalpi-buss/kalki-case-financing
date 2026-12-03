@@ -24,6 +24,8 @@ pub struct Terms {
     pub outside: Address,
     /// The named outside backup.
     pub backup: Address,
+    /// The escrow's dispute resolver: the resolver multisig (needs an outside key).
+    pub resolver: Address,
     /// Approved backer addresses. Only these may deposit.
     pub backers: Vec<Address>,
     /// Deposits stop at the target; the escrow is funded with exactly this amount.
@@ -52,6 +54,36 @@ pub struct State {
     /// What the contract's own functions say it holds. A token transfer that did
     /// not come through them is never added here.
     pub booked: i128,
+    /// The escrow has been funded (exactly the target).
+    pub funded: bool,
+    /// Refunds from the escrow matched to resolved steps, and the final sweep.
+    pub credited: i128,
+    /// The final sweep of the escrow has been recorded.
+    pub swept: bool,
+    /// Recovery paid in by the law firm for the backers.
+    pub recovery: i128,
+    /// Paid out to backers by `claim`.
+    pub claimed: i128,
+}
+
+/// The case's result.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    Won,
+    Settled,
+    Lost,
+}
+
+/// A result being approved. It becomes final 24 hours after it has 2
+/// approvals, one of them from an outside key, unless an outside key cancels it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pending {
+    pub outcome: Outcome,
+    pub approvals: Vec<Address>,
+    /// Unix seconds when the result becomes final; 0 until the approvals are in.
+    pub final_at: u64,
 }
 
 #[contracttype]
@@ -59,6 +91,8 @@ pub struct State {
 pub struct Backer {
     pub deposit: i128,
     pub refunded: bool,
+    /// Paid to this backer by `claim` so far.
+    pub claimed: i128,
 }
 
 #[contracttype]
@@ -67,6 +101,10 @@ pub enum Key {
     Terms,
     State,
     Backer(Address),
+    /// A step's refund has been recorded.
+    Step(u32),
+    /// The result, pending or final.
+    Result,
 }
 
 #[contracterror]
@@ -91,4 +129,42 @@ pub enum Error {
     RefundNotOpen = 8,
     /// Nothing to pay this backer.
     NothingOwed = 9,
+    /// Only the two team signers, the outside signer or the backup may do this.
+    NotSigner = 10,
+    /// The escrow cannot be funded now: target not reached, already funded, or past the end date.
+    NotFundable = 11,
+    /// The escrow's terms do not match the listing (token, total, platform fee).
+    EscrowMismatch = 12,
+    /// The escrow has not been funded.
+    NotFunded = 13,
+    /// The escrow has no step with this index.
+    NoSuchStep = 14,
+    /// The step has not been resolved by the dispute resolver.
+    StepNotResolved = 15,
+    /// The step was released to the law firm, so nothing came back.
+    StepReleased = 16,
+    /// This step, or the final sweep, was already recorded.
+    AlreadyRecorded = 17,
+    /// No uncounted money to credit.
+    NothingToCredit = 18,
+    /// This signer already approved the result.
+    AlreadyApproved = 19,
+    /// A different result is already being approved.
+    OutcomeMismatch = 20,
+    /// The result already has its approvals; it cannot be recorded twice.
+    ResultDecided = 21,
+    /// No result is being approved.
+    NoResult = 22,
+    /// Only the outside signer or the backup may cancel a result.
+    NotCanceller = 23,
+    /// The 24-hour wait is over; the result is final.
+    WaitOver = 24,
+    /// No final result yet.
+    NotFinal = 25,
+    /// The case was lost: there is no recovery to pay in.
+    NoRecovery = 26,
+    /// The pay-in would take recovery above the backers' part.
+    OverBackersPart = 27,
+    /// Claims open when the result is final or the end date has passed.
+    ClaimsNotOpen = 28,
 }
