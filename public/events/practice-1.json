@@ -1,0 +1,320 @@
+{
+ "network": "testnet",
+ "contracts": [
+  "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+  "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775"
+ ],
+ "exported_at": "2026-12-03T19:33:14Z",
+ "last_ledger": 6060548,
+ "events": [
+  {
+   "id": "0026027823936385024-0000000000",
+   "ledger": 6060075,
+   "ledger_closed_at": "2026-12-03T18:53:42Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "InitEsc",
+   "prefix_topics": [
+    "tw_init"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "milestone_count": 3,
+    "total_amount": "1000000000"
+   }
+  },
+  {
+   "id": "0026027901245820928-0000000001",
+   "ledger": 6060093,
+   "ledger_closed_at": "2026-12-03T18:55:12Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "Deposited",
+   "prefix_topics": [
+    "deposited"
+   ],
+   "params": {
+    "backer": "GDRUBFIBX6ORRBMHRHJO3RBAF255HI5Q6YAL5L2FBADHU5X3EHZQIYND",
+    "amount": "500000000"
+   }
+  },
+  {
+   "id": "0026027905540755456-0000000001",
+   "ledger": 6060094,
+   "ledger_closed_at": "2026-12-03T18:55:17Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "Deposited",
+   "prefix_topics": [
+    "deposited"
+   ],
+   "params": {
+    "backer": "GB2PSUB5ZNRUY5I4BGBCWDZITCVPHEYLUFDRSKF4N7ZVMYWSCGCGU74O",
+    "amount": "300000000"
+   }
+  },
+  {
+   "id": "0026027909835702272-0000000001",
+   "ledger": 6060095,
+   "ledger_closed_at": "2026-12-03T18:55:22Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "Deposited",
+   "prefix_topics": [
+    "deposited"
+   ],
+   "params": {
+    "backer": "GBHQJ5ZKI3VT5GHND2TO453ZZIZFJLVIRZOGBHC7ZWZ3TAHLB7AFVLL2",
+    "amount": "200000000"
+   }
+  },
+  {
+   "id": "0026027918425632768-0000000001",
+   "ledger": 6060097,
+   "ledger_closed_at": "2026-12-03T18:55:32Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "FundEsc",
+   "prefix_topics": [
+    "tw_fund"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "funder": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+    "amount": "1000000000",
+    "funded_total": "1000000000"
+   }
+  },
+  {
+   "id": "0026027918425632768-0000000002",
+   "ledger": 6060097,
+   "ledger_closed_at": "2026-12-03T18:55:32Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "EscrowFunded",
+   "prefix_topics": [
+    "escrow_funded"
+   ],
+   "params": {
+    "escrow": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+    "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "amount": "1000000000"
+   }
+  },
+  {
+   "id": "0026027922720620544-0000000000",
+   "ledger": 6060098,
+   "ledger_closed_at": "2026-12-03T18:55:37Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "MilestonesApproved",
+   "prefix_topics": [
+    "tw_ms_approve"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "approver": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "milestone_indices": [
+     0
+    ]
+   }
+  },
+  {
+   "id": "0026027927015583744-0000000000",
+   "ledger": 6060099,
+   "ledger_closed_at": "2026-12-03T18:55:42Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "MilestonesApproved",
+   "prefix_topics": [
+    "tw_ms_approve"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "approver": "GAKMKJFTJPSAI2CNX44RUN34WKCCM2QGBKVS2WPFMNLLYGGINVCAGQ7N",
+    "milestone_indices": [
+     0
+    ]
+   }
+  },
+  {
+   "id": "0026027935605510144-0000000002",
+   "ledger": 6060101,
+   "ledger_closed_at": "2026-12-03T18:55:52Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "ReleaseEsc",
+   "prefix_topics": [
+    "tw_release"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "release_signer": "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
+    "payouts": [
+     {
+      "amount": "300000000",
+      "index": 0,
+      "net_amount": "299100000",
+      "platform_fee": "0",
+      "receiver": "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX",
+      "trustless_work_fee": "900000"
+     }
+    ]
+   }
+  },
+  {
+   "id": "0026027944195457024-0000000000",
+   "ledger": 6060103,
+   "ledger_closed_at": "2026-12-03T18:56:02Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "MilestonesDisputed",
+   "prefix_topics": [
+    "tw_ms_dispute"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "reason": "Practice: step deadline passed",
+    "milestone_indices": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "0026027978555183104-0000000002",
+   "ledger": 6060111,
+   "ledger_closed_at": "2026-12-03T18:56:42Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "DisputeResolved",
+   "prefix_topics": [
+    "tw_disp_resolve"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "dispute_resolver": "GAMJQ7VNYXVUROC5ZNNLV7ANXLQLM3CGUG46SS3ME42YFZZ7V5NRP5YH",
+    "milestone_indices": [
+     1
+    ],
+    "platform_fee": "0",
+    "trustless_work_fee": "900000",
+    "distributions": [
+     {
+      "address": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+      "amount": "299100000"
+     }
+    ]
+   }
+  },
+  {
+   "id": "0026027987145109504-0000000000",
+   "ledger": 6060113,
+   "ledger_closed_at": "2026-12-03T18:56:52Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "RefundCredited",
+   "prefix_topics": [
+    "refund_credited"
+   ],
+   "params": {
+    "step": 1,
+    "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "amount": "299100000"
+   }
+  },
+  {
+   "id": "0026027995735089152-0000000000",
+   "ledger": 6060115,
+   "ledger_closed_at": "2026-12-03T18:57:02Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "MilestonesApproved",
+   "prefix_topics": [
+    "tw_ms_approve"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "approver": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "milestone_indices": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "0026028000029999104-0000000000",
+   "ledger": 6060116,
+   "ledger_closed_at": "2026-12-03T18:57:07Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "MilestonesApproved",
+   "prefix_topics": [
+    "tw_ms_approve"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "approver": "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
+    "milestone_indices": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "0026028004324999168-0000000002",
+   "ledger": 6060117,
+   "ledger_closed_at": "2026-12-03T18:57:12Z",
+   "type": "contract",
+   "contract_id": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "event_name": "ReleaseEsc",
+   "prefix_topics": [
+    "tw_release"
+   ],
+   "params": {
+    "engagement_id": "practice-1",
+    "release_signer": "GDI4IXHNVZP2TU2WOOUKZR7LZX5VKEUZG7G3OV4RS72FGPWMZTQYUY5D",
+    "payouts": [
+     {
+      "amount": "400000000",
+      "index": 2,
+      "net_amount": "398800000",
+      "platform_fee": "0",
+      "receiver": "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX",
+      "trustless_work_fee": "1200000"
+     }
+    ]
+   }
+  },
+  {
+   "id": "0026028008619950080-0000000000",
+   "ledger": 6060118,
+   "ledger_closed_at": "2026-12-03T18:57:17Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "ResultApproved",
+   "prefix_topics": [
+    "result_approved"
+   ],
+   "params": {
+    "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+    "outcome": "Won",
+    "final_at": 0
+   }
+  },
+  {
+   "id": "0026028012914966528-0000000000",
+   "ledger": 6060119,
+   "ledger_closed_at": "2026-12-03T18:57:22Z",
+   "type": "contract",
+   "contract_id": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "event_name": "ResultApproved",
+   "prefix_topics": [
+    "result_approved"
+   ],
+   "params": {
+    "signer": "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
+    "outcome": "Won",
+    "final_at": 1796410642
+   }
+  }
+ ]
+}

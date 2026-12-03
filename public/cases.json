@@ -1,0 +1,65 @@
+{
+ "_note": "Practice listings on Stellar testnet with team stand-in keys for the outside people. Public addresses only. practice-1 is the PR #25 deployment; practice-app-a and practice-app-b are made by e2e/listing.sh for the app's end-to-end test.",
+ "cases": [
+  {
+   "id": "practice-1",
+   "title": "Practice listing 1",
+   "kind": "practice",
+   "summary": "The first practice run (scripts/practice.sh): three team-held backer wallets, every step run with stand-in keys, a Won result in its 24-hour wait.",
+   "case": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
+   "escrow": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
+   "asset": {
+    "code": "TUSDC",
+    "issuer": "GAERFEHA7JVC5JSQBASOVEK6FW2OGN33KNTYNTZWT7HQEFV7YEDB3RBT",
+    "contract": "CC4OCTIXLS7LWZHHDALGU2VFSRYSNHFBXN3HDAG3MFZDKW5H6RTMVTCN"
+   },
+   "steps": [
+    "Practice step 1",
+    "Practice step 2",
+    "Practice step 3"
+   ],
+   "first_ledger": 6060070,
+   "events_file": "events/practice-1.json",
+   "record_url": "https://github.com/Kalpi-buss/kalki-case-financing/tree/ops/practice-run/testnet/practice"
+  },
+  {
+   "id": "practice-app-a",
+   "title": "Practice listing A",
+   "kind": "practice",
+   "summary": "App test listing: backers deposit in the app, the team runs the steps with stand-in keys, then backers claim what came back.",
+   "case": "CCKDONKHYVVDOJVLE3M4GO4IMOTCWRQPZP3NN2JK3USCALBWIKWWEYSG",
+   "escrow": "CCB2MM7XM3WVJO6WZJKCTI3WLSLXPE3LR5JW65CHE2YT3TRKBHWWXRU2",
+   "asset": {
+    "code": "TUSDC",
+    "issuer": "GB565MU3JEINU6WLCVEZCHRSLBSRTM5GJPSUH6DUYK7YNYB4IVT555YT",
+    "contract": "CAPQYLWZ42CGZO2RXPCE6UHN6M2I4LXWMBLEAJM35EN2I4WP7YLECMBD"
+   },
+   "steps": [
+    "Practice step 1",
+    "Practice step 2",
+    "Practice step 3"
+   ],
+   "first_ledger": 6062556
+  },
+  {
+   "id": "practice-app-b",
+   "title": "Practice listing B",
+   "kind": "practice",
+   "summary": "App test listing whose target is never reached: backers take their deposits back after the deadline.",
+   "case": "CDOEEYW2HJLT44BBKV7PKJWJ5ZALHDQTXI5KXFSDEVC3PYNABLR4QKWO",
+   "escrow": "CCB2MM7XM3WVJO6WZJKCTI3WLSLXPE3LR5JW65CHE2YT3TRKBHWWXRU2",
+   "escrow_unused": true,
+   "asset": {
+    "code": "TUSDC",
+    "issuer": "GB565MU3JEINU6WLCVEZCHRSLBSRTM5GJPSUH6DUYK7YNYB4IVT555YT",
+    "contract": "CAPQYLWZ42CGZO2RXPCE6UHN6M2I4LXWMBLEAJM35EN2I4WP7YLECMBD"
+   },
+   "steps": [
+    "Practice step 1",
+    "Practice step 2",
+    "Practice step 3"
+   ],
+   "first_ledger": 6062556
+  }
+ ]
+}
