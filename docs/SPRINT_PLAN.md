@@ -7,9 +7,9 @@ How the Instawards sprint reaches Stellar testnet against the SOW's weekly plan.
 | | Pranav (164 h) | Ashutosh (164 h) |
 |---|---|---|
 | Deliverable 1, step escrow (48 h) | Set-up script for roles and both multisigs 14, refund path 12, admin multisig 6, escrow tests and key-loss drill 16 | |
-| Deliverable 2, case funding contract (132 h) | Listing and deposits 30, escrow funding 10, result, repayment and solvency 28, storage, events and pause 12, threat controls and plans 8, deploy script 6 | Contract tests 38 (written with each pull request, against the real escrow WASM) |
+| Deliverable 2, case funding contract (132 h) | Listing and deposits 30, escrow funding 10, result, repayment and solvency 28, storage, events and pause 12, deploy script 6 | Contract tests 38 (written with each pull request, against the real escrow WASM), threat controls and plans 8 |
 | Deliverable 3, court-entry approval (88 h) | Court reference 4, full replay 10 | Rules file 14, check tool and signing guide 22, replay loader 16, event export script 12, full replay 10 |
-| Deliverable 4, app and withdrawal (60 h) | Test withdrawal 8 | Wallet set-up 8, case pages 18, follow page 14, npm client 8, developer guide 4 |
+| Deliverable 4, app and withdrawal (60 h) | Test withdrawal 8, npm client 8 | Wallet set-up 8, case pages 18, follow page 14, developer guide 4 |
 
 ## Fixed dates (from the SOW)
 
@@ -43,7 +43,7 @@ P = Pranav, A = Ashutosh. "Gate" lines are checked at the end of the day.
 | Sun 14 | Practice run: deposit, funding, release, refund, recovery, claim, all saved | Signing rehearsal with both outside people, from the guide | Outside signing rehearsed |
 | Mon 15 | Admin multisig tests (team-only milestone change refused; saved errors) | Event export script start | **Week 2 output** |
 | Tue 16 | Contract PR 8 (solvency, storage life, events) and deploy script | PR 8 tests; loader writes the court reference | |
-| Wed 17 | Threat table in DESIGN.md (one test or control per threat); key, recovery and mainnet plans | Final test pass | **Contract finished, 40+ tests green** |
+| Wed 17 | Fixes from the final test pass; deploy script dry run | Threat table in DESIGN.md (one test or control per threat); key, recovery and mainnet plans; final test pass | **Contract finished, 40+ tests green** |
 | Thu 18 | Final contract deployed after the tests pass; listing terms fixed; replay escrow created | Rules file published at its tagged commit before listing | Replacement outside person named, if needed |
 | Fri 19 | Three test backer wallets deposit (under 100 test USDC); contract funds the escrow in one call | Check tool and loader finished; court references written for the first steps | **Check tool and loader finished** |
 | Sat 20 | Replay day 1: outside signers check each entry with the check tool, approve and release, step by step | Run the loader and evidence table as it happens | Outside-signed replay, day 1 |
