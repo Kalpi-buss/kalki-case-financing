@@ -120,3 +120,16 @@ fn cooldown_runs_from_an_early_lift() {
     s.at(START + DAY + PAUSE_COOLDOWN);
     c.pause(&s.terms.pauser);
 }
+
+#[test]
+fn paused_until_shows_when_the_pause_ends() {
+    let s = Setup::new();
+    let c = s.deploy();
+    assert_eq!(c.paused_until(), 0);
+    c.pause(&s.terms.pauser);
+    assert_eq!(c.paused_until(), START + PAUSE_LIMIT);
+    s.at(START + DAY);
+    c.unpause(&s.terms.admin);
+    assert_eq!(c.paused_until(), START + DAY);
+    assert!(!c.paused());
+}
