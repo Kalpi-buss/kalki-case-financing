@@ -262,7 +262,9 @@ function DepositAndClaim({ v, reload, stale }: { v: CaseView; reload: () => void
           {v.stage === "deposits"
             ? `Deposits close ${when(v.terms.fund_deadline)} (${relative(Number(v.terms.fund_deadline), v.now)})`
             : v.stage === "refunds"
-              ? `Deposits closed ${when(v.terms.fund_deadline)}, target missed`
+              ? v.state.total < v.terms.target
+                ? `Deposits closed ${when(v.terms.fund_deadline)}, target missed`
+                : "Target reached, but the case never started by its end date"
               : "Deposits closed at target"}{" "}
           · read at ledger {ledger(v.ledger)} ·{" "}
           <button className="linkbtn reread" onClick={reload} data-testid="reread">Read again</button>
