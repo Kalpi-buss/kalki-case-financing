@@ -1,0 +1,39 @@
+{
+  "_note": "Example of the format only. Not a case, not a listing. Every value below is a placeholder.",
+  "case_id": "example",
+  "tag": "rules-example-v1",
+  "court": "U.S. District Court for the Southern District of New York",
+  "case_number": "1:00-cv-00000",
+  "case_title": "Example v. Example",
+  "case_record_url": "https://www.courtlistener.com/",
+  "decided": true,
+  "funding_window_hours": 24,
+  "steps": [
+    {
+      "index": 0,
+      "name": "Complaint answered",
+      "amount": "300000000",
+      "deadline": "2000-01-31",
+      "entry": {
+        "number": 12,
+        "date": "2000-01-20",
+        "kind": "Scheduling order",
+        "written_by": "court",
+        "record_url": "https://www.courtlistener.com/",
+        "document_sha256": null
+      }
+    }
+  ],
+  "results": {
+    "won": {
+      "number": 80,
+      "date": "2000-12-01",
+      "kind": "Judgment",
+      "written_by": "court",
+      "record_url": "https://www.courtlistener.com/",
+      "document_sha256": null
+    },
+    "settled": null,
+    "lost": null
+  }
+}
