@@ -52,6 +52,12 @@ pub struct State {
     /// What the contract's own functions say it holds. A token transfer that did
     /// not come through them is never added here.
     pub booked: i128,
+    /// The escrow has been funded (exactly the target).
+    pub funded: bool,
+    /// Refunds from the escrow matched to resolved steps, and the final sweep.
+    pub credited: i128,
+    /// The final sweep of the escrow has been recorded.
+    pub swept: bool,
 }
 
 #[contracttype]
@@ -67,6 +73,8 @@ pub enum Key {
     Terms,
     State,
     Backer(Address),
+    /// A step's refund has been recorded.
+    Step(u32),
 }
 
 #[contracterror]
@@ -91,4 +99,22 @@ pub enum Error {
     RefundNotOpen = 8,
     /// Nothing to pay this backer.
     NothingOwed = 9,
+    /// Only the two team signers, the outside signer or the backup may do this.
+    NotSigner = 10,
+    /// The escrow cannot be funded now: target not reached, already funded, or past the end date.
+    NotFundable = 11,
+    /// The escrow's terms do not match the listing (token, total, platform fee).
+    EscrowMismatch = 12,
+    /// The escrow has not been funded.
+    NotFunded = 13,
+    /// The escrow has no step with this index.
+    NoSuchStep = 14,
+    /// The step has not been resolved by the dispute resolver.
+    StepNotResolved = 15,
+    /// The step was released to the law firm, so nothing came back.
+    StepReleased = 16,
+    /// This step, or the final sweep, was already recorded.
+    AlreadyRecorded = 17,
+    /// No uncounted money to credit.
+    NothingToCredit = 18,
 }

@@ -2,17 +2,32 @@
 //! Case funding contract: one per financed court case, on Stellar testnet.
 //!
 //! Backers deposit test USDC toward a target. If the target is missed, each
-//! backer takes back their full deposit. Terms are fixed at listing and there
+//! backer takes back their full deposit. Once the target is reached, a signer
+//! funds the case's Trustless Work escrow in one call, and refunds of missed
+//! steps are credited only when they match a resolved step. Terms are fixed at listing and there
 //! is no upgrade function, no token, no transfer of deposits and no personal data.
 
 mod types;
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, Env};
+/// Trustless Work multi-release escrow v2, pinned by WASM hash (see docs/DESIGN.md).
+pub mod tw {
+    soroban_sdk::contractimport!(file = "../../spike/wasm/tw_escrow_multi_release_develop_v2.wasm");
+}
+
+use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
+    contract, contractimpl, panic_with_error, token, vec, Address, Env, IntoVal, Symbol,
+};
 pub use types::*;
 
 /// Ledgers: about 30 days at 5 seconds a ledger, and the point at which to renew.
 const TTL_EXTEND: u32 = 518_400;
 const TTL_THRESHOLD: u32 = 432_000;
+/// Interface version, raised with each set of functions added.
+pub const VERSION: u32 = 2;
+
+/// Trustless Work's fee on every release and refund: 0.3%.
+const TW_FEE_BPS: i128 = 30;
 
 #[contract]
 pub struct CaseFunding;
@@ -57,6 +72,23 @@ fn now(e: &Env) -> u64 {
     e.ledger().timestamp()
 }
 
+fn is_signer(t: &Terms, who: &Address) -> bool {
+    t.team.contains(who) || *who == t.outside || *who == t.backup
+}
+
+fn require_signer(e: &Env, t: &Terms, who: &Address) {
+    if !is_signer(t, who) {
+        panic_with_error!(e, Error::NotSigner);
+    }
+    who.require_auth();
+}
+
+/// Money in the contract that its own functions have not counted.
+fn uncounted(e: &Env, t: &Terms, s: &State) -> i128 {
+    let held = token::Client::new(e, &t.token).balance(&e.current_contract_address());
+    (held - s.booked).max(0)
+}
+
 fn check_terms(e: &Env, t: &Terms) {
     if t.fee_bps != 0 {
         panic_with_error!(e, Error::FeeNotZero);
@@ -99,7 +131,7 @@ impl CaseFunding {
 
     /// Version of the contract interface.
     pub fn version(_e: Env) -> u32 {
-        1
+        VERSION
     }
 
     /// The listing terms.
@@ -152,7 +184,7 @@ impl CaseFunding {
         let t = terms(&e);
         let mut s = state(&e);
         let missed = now(&e) >= t.fund_deadline && s.total < t.target;
-        let lapsed = now(&e) >= t.end_date;
+        let lapsed = now(&e) >= t.end_date && !s.funded;
         if !(missed || lapsed) {
             panic_with_error!(&e, Error::RefundNotOpen);
         }
@@ -168,6 +200,124 @@ impl CaseFunding {
         token::Client::new(&e, &t.token).transfer(&e.current_contract_address(), &who, &b.deposit);
         bump(&e);
         b.deposit
+    }
+
+    /// Funds the escrow with exactly the target, in one call, once the target is
+    /// reached. `expected` is the escrow as the listing agreed it; Trustless Work
+    /// refuses the call if the stored escrow differs, so changed roles, receivers
+    /// or amounts stop the funding.
+    pub fn fund_escrow(e: Env, signer: Address, expected: tw::Escrow) {
+        let t = terms(&e);
+        require_signer(&e, &t, &signer);
+        let mut s = state(&e);
+        if s.funded || s.total != t.target || now(&e) >= t.end_date {
+            panic_with_error!(&e, Error::NotFundable);
+        }
+        let sum: i128 = expected.milestones.iter().map(|m| m.amount).sum();
+        if expected.trustline.address != t.token || sum != t.target || expected.platform_fee != 0 {
+            panic_with_error!(&e, Error::EscrowMismatch);
+        }
+        s.funded = true;
+        s.booked -= t.target;
+        put_state(&e, &s);
+        let me = e.current_contract_address();
+        // fund_escrow calls token.transfer(me, escrow, amount) one call deeper,
+        // so this contract authorises that transfer itself (see spike/SPIKE.md).
+        e.authorize_as_current_contract(vec![
+            &e,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: t.token.clone(),
+                    fn_name: Symbol::new(&e, "transfer"),
+                    args: (me.clone(), t.escrow.clone(), t.target).into_val(&e),
+                },
+                sub_invocations: vec![&e],
+            }),
+        ]);
+        tw::Client::new(&e, &t.escrow).fund_escrow(&me, &expected, &t.target);
+        bump(&e);
+    }
+
+    /// Credits the refund of one step. The step must be resolved and not
+    /// released; the credit is the smaller of the step less Trustless Work's
+    /// 0.3% and the money this contract holds but has not counted. Each step
+    /// is recorded once. Returns the amount credited.
+    pub fn record_refund(e: Env, signer: Address, step: u32) -> i128 {
+        let t = terms(&e);
+        require_signer(&e, &t, &signer);
+        let mut s = state(&e);
+        if !s.funded {
+            panic_with_error!(&e, Error::NotFunded);
+        }
+        let k = Key::Step(step);
+        if e.storage().persistent().has(&k) {
+            panic_with_error!(&e, Error::AlreadyRecorded);
+        }
+        let esc = tw::Client::new(&e, &t.escrow).get_escrow();
+        let m = match esc.milestones.get(step) {
+            Some(m) => m,
+            None => panic_with_error!(&e, Error::NoSuchStep),
+        };
+        if m.released {
+            panic_with_error!(&e, Error::StepReleased);
+        }
+        if !m.dispute.resolved {
+            panic_with_error!(&e, Error::StepNotResolved);
+        }
+        let net = m.amount - m.amount * TW_FEE_BPS / 10_000;
+        let credit = net.min(uncounted(&e, &t, &s));
+        if credit <= 0 {
+            panic_with_error!(&e, Error::NothingToCredit);
+        }
+        e.storage().persistent().set(&k, &credit);
+        e.storage()
+            .persistent()
+            .extend_ttl(&k, TTL_THRESHOLD, TTL_EXTEND);
+        s.credited += credit;
+        s.booked += credit;
+        put_state(&e, &s);
+        bump(&e);
+        credit
+    }
+
+    /// Credits the escrow's final sweep (`withdraw_remaining_funds`), once per
+    /// case, capped at the escrow's unreleased, unresolved steps. The escrow
+    /// allows the sweep only once every step is released or resolved, and a
+    /// resolution must pay out the whole step, so money swept from a fully
+    /// processed escrow never matches a step and is never credited. Returns
+    /// the amount credited.
+    pub fn record_sweep(e: Env, signer: Address) -> i128 {
+        let t = terms(&e);
+        require_signer(&e, &t, &signer);
+        let mut s = state(&e);
+        if !s.funded {
+            panic_with_error!(&e, Error::NotFunded);
+        }
+        if s.swept {
+            panic_with_error!(&e, Error::AlreadyRecorded);
+        }
+        let esc = tw::Client::new(&e, &t.escrow).get_escrow();
+        let open: i128 = esc
+            .milestones
+            .iter()
+            .filter(|m| !m.released && !m.dispute.resolved)
+            .map(|m| m.amount)
+            .sum();
+        let credit = open.min(uncounted(&e, &t, &s));
+        if credit <= 0 {
+            panic_with_error!(&e, Error::NothingToCredit);
+        }
+        s.swept = true;
+        s.credited += credit;
+        s.booked += credit;
+        put_state(&e, &s);
+        bump(&e);
+        credit
+    }
+
+    /// Whether a step's refund has been recorded, and for how much.
+    pub fn step_credit(e: Env, step: u32) -> Option<i128> {
+        e.storage().persistent().get(&Key::Step(step))
     }
 
     /// Renews the case's storage life. Anyone may call it.

@@ -2,19 +2,58 @@
 //! approved backers and a 100 test USDC target; each module adds its scenarios.
 extern crate std;
 
-use crate::{CaseFunding, CaseFundingClient, Terms};
+use crate::{tw, CaseFunding, CaseFundingClient, Terms};
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
-    token, vec, Address, Env,
+    token, vec, Address, Env, String, Vec,
 };
 
 mod deposits;
+mod escrow;
 mod listing;
 
 /// One test USDC at 7 decimals.
 pub const U: i128 = 10_000_000;
 pub const DAY: u64 = 86_400;
 pub const START: u64 = 1_765_000_000;
+
+pub struct Escrow {
+    pub id: Address,
+    pub props: tw::Escrow,
+    pub resolver: Address,
+    pub tw_fee: Address,
+}
+
+impl Escrow {
+    pub fn client<'a>(&'a self, e: &'a Env) -> tw::Client<'a> {
+        tw::Client::new(e, &self.id)
+    }
+
+    /// Dispute a step and resolve all of it to `to`.
+    pub fn refund_step(&self, e: &Env, s: &Setup, step: u32, to: &Address) {
+        let c = self.client(e);
+        let m = self.props.milestones.get(step).unwrap();
+        c.dispute_milestones(
+            &s.team0(),
+            &vec![e, step],
+            &String::from_str(e, "step missed"),
+        );
+        c.resolve_dispute(
+            &self.resolver,
+            &self.tw_fee,
+            &vec![e, step],
+            &soroban_sdk::map![e, (to.clone(), m.amount)],
+        );
+    }
+
+    /// Two approvals, then the outside signer releases the step.
+    pub fn release_step(&self, e: &Env, s: &Setup, step: u32) {
+        let c = self.client(e);
+        c.approve_milestones(&vec![e, step], &s.team0());
+        c.approve_milestones(&vec![e, step], &s.terms.team.get(1).unwrap());
+        c.release_funds(&s.terms.outside, &self.tw_fee, &vec![e, step]);
+    }
+}
 
 /// The contract error a `try_` call returned.
 pub fn err<T: core::fmt::Debug, E: core::fmt::Debug>(
@@ -91,6 +130,83 @@ impl Setup {
 
     pub fn tok(&self) -> token::Client<'_> {
         token::Client::new(&self.e, &self.token)
+    }
+
+    /// Deploys a real Trustless Work escrow (the pinned WASM) with three steps of
+    /// 30, 30 and 40 test USDC paid to the law firm, and points the terms at it.
+    /// Approvers: the outside signer and both team signers, any 2. Release
+    /// signers: the outside signer and the backup.
+    pub fn with_escrow(&mut self) -> Escrow {
+        let e = &self.e;
+        let admin = Address::generate(e);
+        let resolver = Address::generate(e);
+        let tw_fee = Address::generate(e);
+        let hash = e.deployer().upload_contract_wasm(tw::WASM);
+        let id = e.register(tw::WASM, (admin.clone(), hash));
+        let t = &self.terms;
+        let step = |amount: i128| tw::Milestone {
+            description: String::from_str(e, "step"),
+            status: String::from_str(e, "pending"),
+            evidence: String::from_str(e, ""),
+            approvals: tw::MilestoneApprovals {
+                target: 2,
+                approval_count: 0,
+                approved_by: Vec::new(e),
+            },
+            amount,
+            dispute: tw::Dispute {
+                is_disputed: false,
+                reason: String::from_str(e, ""),
+                resolved: false,
+            },
+            released: false,
+            receiver: t.law_firm.clone(),
+        };
+        let props = tw::Escrow {
+            engagement_id: String::from_str(e, "case-1"),
+            title: String::from_str(e, "replay"),
+            description: String::from_str(e, "test case"),
+            platform_fee: 0,
+            receiver_memo: 0,
+            trustline: tw::Trustline {
+                address: self.token.clone(),
+            },
+            roles: tw::Roles {
+                approvers: vec![
+                    e,
+                    t.outside.clone(),
+                    t.team.get(0).unwrap(),
+                    t.team.get(1).unwrap(),
+                ],
+                service_providers: vec![e, t.law_firm.clone()],
+                platform: Address::generate(e),
+                release_signers: vec![e, t.outside.clone(), t.backup.clone()],
+                dispute_resolvers: vec![e, resolver.clone()],
+                admin: admin.clone(),
+                observers: Vec::new(e),
+            },
+            milestones: vec![e, step(30 * U), step(30 * U), step(40 * U)],
+        };
+        let client = tw::Client::new(e, &id);
+        client.initialize_escrow(&props);
+        self.terms.escrow = id.clone();
+        Escrow {
+            id,
+            props,
+            resolver,
+            tw_fee,
+        }
+    }
+
+    /// The three backers deposit 50, 30 and 20: the target.
+    pub fn fill(&self, c: &CaseFundingClient) {
+        c.deposit(&self.backers[0], &(50 * U));
+        c.deposit(&self.backers[1], &(30 * U));
+        c.deposit(&self.backers[2], &(20 * U));
+    }
+
+    pub fn team0(&self) -> Address {
+        self.terms.team.get(0).unwrap()
     }
 
     pub fn at(&self, t: u64) {
