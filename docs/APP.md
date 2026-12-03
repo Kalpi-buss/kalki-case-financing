@@ -55,3 +55,4 @@ It is not part of CI: it spends testnet transactions and waits for deadlines on 
 - The replay listing (rules file with court entries and record links, signers file) does not exist yet; practice steps show "No court entry".
 - Getting test USDC from Circle's faucet and the SEP-24 test withdrawal are not on these screens.
 - The npm release of `packages/client` is a later sprint item.
+- Outside signer names are on hold (signers file, PR #30): the app shows roles and keys as stand-in (practice) until it is merged.

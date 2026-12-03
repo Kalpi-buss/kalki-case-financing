@@ -4,8 +4,8 @@
   "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
   "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775"
  ],
- "exported_at": "2026-12-03T19:33:14Z",
- "last_ledger": 6060548,
+ "exported_at": "2026-12-03T22:47:42Z",
+ "last_ledger": 6062882,
  "events": [
   {
    "id": "0026027823936385024-0000000000",
@@ -21,7 +21,8 @@
     "engagement_id": "practice-1",
     "milestone_count": 3,
     "total_amount": "1000000000"
-   }
+   },
+   "tx_hash": "3cfb5e80e1fa9fc5c94b5bf961f67c81c6ce7cfe2cf37e87fdbf1736337da7fd"
   },
   {
    "id": "0026027901245820928-0000000001",
@@ -36,7 +37,8 @@
    "params": {
     "backer": "GDRUBFIBX6ORRBMHRHJO3RBAF255HI5Q6YAL5L2FBADHU5X3EHZQIYND",
     "amount": "500000000"
-   }
+   },
+   "tx_hash": "99647af98fb90bbdbbe7eb0bce012b8dbaa01178dd2730567a6f77a4ef2be53b"
   },
   {
    "id": "0026027905540755456-0000000001",
@@ -51,7 +53,8 @@
    "params": {
     "backer": "GB2PSUB5ZNRUY5I4BGBCWDZITCVPHEYLUFDRSKF4N7ZVMYWSCGCGU74O",
     "amount": "300000000"
-   }
+   },
+   "tx_hash": "dd39ad6513dff19eb973882b344831debcba4969a2c289c24382fbf72c7e5998"
   },
   {
    "id": "0026027909835702272-0000000001",
@@ -66,7 +69,8 @@
    "params": {
     "backer": "GBHQJ5ZKI3VT5GHND2TO453ZZIZFJLVIRZOGBHC7ZWZ3TAHLB7AFVLL2",
     "amount": "200000000"
-   }
+   },
+   "tx_hash": "80d2e1b5c0afce1871a8221feef294045df528ee8d99b9f2ca9b4913c090b396"
   },
   {
    "id": "0026027918425632768-0000000001",
@@ -83,7 +87,8 @@
     "funder": "CCPP5NLT2MSJVOSS7HDB4TVICAEJKXP4DXGSNNO3CSHA7SG5JAX5WMSC",
     "amount": "1000000000",
     "funded_total": "1000000000"
-   }
+   },
+   "tx_hash": "85612911482abc7b84f89623cba29253438a5960de18c3af3194c2497d72d2b3"
   },
   {
    "id": "0026027918425632768-0000000002",
@@ -99,7 +104,8 @@
     "escrow": "CCMRFVMWJPEVXZQ55APUVH6DSJV6552SFIQTYCKRWNYCSANXNDACA775",
     "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
     "amount": "1000000000"
-   }
+   },
+   "tx_hash": "85612911482abc7b84f89623cba29253438a5960de18c3af3194c2497d72d2b3"
   },
   {
    "id": "0026027922720620544-0000000000",
@@ -117,7 +123,8 @@
     "milestone_indices": [
      0
     ]
-   }
+   },
+   "tx_hash": "f1bb3de48c89de68f38093af13a89a2633513d17c74ce6afb4b7f342d69ef661"
   },
   {
    "id": "0026027927015583744-0000000000",
@@ -135,7 +142,8 @@
     "milestone_indices": [
      0
     ]
-   }
+   },
+   "tx_hash": "40403146117dea89510817168ed5b849f6faceb2a1443a879727173f7b78d948"
   },
   {
    "id": "0026027935605510144-0000000002",
@@ -160,7 +168,8 @@
       "trustless_work_fee": "900000"
      }
     ]
-   }
+   },
+   "tx_hash": "9f2ce1534bd5c6f373962a1b40e52d16ee80450c451107e10400b4bd6a7db5a6"
   },
   {
    "id": "0026027944195457024-0000000000",
@@ -179,7 +188,8 @@
     "milestone_indices": [
      1
     ]
-   }
+   },
+   "tx_hash": "1a4e05faa186f8d3e2d3e7a966a1cf18cf298f370a56ee44615c3d933fa3a866"
   },
   {
    "id": "0026027978555183104-0000000002",
@@ -205,7 +215,8 @@
       "amount": "299100000"
      }
     ]
-   }
+   },
+   "tx_hash": "5a423d22bf674c540fa96ad4dc7a64c6158b9798555b7970cee63b58121acdcd"
   },
   {
    "id": "0026027987145109504-0000000000",
@@ -221,7 +232,8 @@
     "step": 1,
     "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
     "amount": "299100000"
-   }
+   },
+   "tx_hash": "e1228f29e76e33c8e6e088dac198d780614699b0a030ead0787e6744075eadb4"
   },
   {
    "id": "0026027995735089152-0000000000",
@@ -239,7 +251,8 @@
     "milestone_indices": [
      2
     ]
-   }
+   },
+   "tx_hash": "84aecbb0318429d629273e198752c5f254a93b1ece44d2457bb43bf41adbd0a3"
   },
   {
    "id": "0026028000029999104-0000000000",
@@ -257,7 +270,8 @@
     "milestone_indices": [
      2
     ]
-   }
+   },
+   "tx_hash": "5b0f2d585543939c1ce12aabc94fd8ba779c6b8a6435e63b8dcd6e22ebb138ac"
   },
   {
    "id": "0026028004324999168-0000000002",
@@ -282,7 +296,8 @@
       "trustless_work_fee": "1200000"
      }
     ]
-   }
+   },
+   "tx_hash": "40131d1342666ebbf79945862c257daa5d016543d37da1836b14a1b9945f9210"
   },
   {
    "id": "0026028008619950080-0000000000",
@@ -298,7 +313,8 @@
     "signer": "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
     "outcome": "Won",
     "final_at": 0
-   }
+   },
+   "tx_hash": "a1af715de91015adcaf1e89a38d05f8f7e11ad8096427cdf9c8c84792a942650"
   },
   {
    "id": "0026028012914966528-0000000000",
@@ -314,7 +330,8 @@
     "signer": "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
     "outcome": "Won",
     "final_at": 1796410642
-   }
+   },
+   "tx_hash": "4e899c82f731563305831af72f88eadb1129101691a089fc58d64a1de2462c88"
   }
  ]
 }
