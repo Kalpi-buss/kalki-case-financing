@@ -1,17 +1,6 @@
 use super::*;
 use crate::Error;
 
-/// A funded case: target reached, escrow funded by a team signer.
-fn funded() -> (Setup, Escrow, Address) {
-    let mut s = Setup::new();
-    let esc = s.with_escrow();
-    let id = s.deploy().address.clone();
-    let c = CaseFundingClient::new(&s.e, &id);
-    s.fill(&c);
-    c.fund_escrow(&s.team0(), &esc.props);
-    (s, esc, id)
-}
-
 #[test]
 fn funding_moves_exactly_the_target_into_the_escrow() {
     let (s, esc, id) = funded();

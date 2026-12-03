@@ -60,6 +60,30 @@ pub struct State {
     pub credited: i128,
     /// The final sweep of the escrow has been recorded.
     pub swept: bool,
+    /// Recovery paid in by the law firm for the backers.
+    pub recovery: i128,
+    /// Paid out to backers by `claim`.
+    pub claimed: i128,
+}
+
+/// The case's result.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    Won,
+    Settled,
+    Lost,
+}
+
+/// A result being approved. It becomes final 24 hours after it has 2
+/// approvals, one of them from an outside key, unless an outside key cancels it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pending {
+    pub outcome: Outcome,
+    pub approvals: Vec<Address>,
+    /// Unix seconds when the result becomes final; 0 until the approvals are in.
+    pub final_at: u64,
 }
 
 #[contracttype]
@@ -67,6 +91,8 @@ pub struct State {
 pub struct Backer {
     pub deposit: i128,
     pub refunded: bool,
+    /// Paid to this backer by `claim` so far.
+    pub claimed: i128,
 }
 
 #[contracttype]
@@ -77,6 +103,8 @@ pub enum Key {
     Backer(Address),
     /// A step's refund has been recorded.
     Step(u32),
+    /// The result, pending or final.
+    Result,
 }
 
 #[contracterror]
@@ -119,4 +147,24 @@ pub enum Error {
     AlreadyRecorded = 17,
     /// No uncounted money to credit.
     NothingToCredit = 18,
+    /// This signer already approved the result.
+    AlreadyApproved = 19,
+    /// A different result is already being approved.
+    OutcomeMismatch = 20,
+    /// The result already has its approvals; it cannot be recorded twice.
+    ResultDecided = 21,
+    /// No result is being approved.
+    NoResult = 22,
+    /// Only the outside signer or the backup may cancel a result.
+    NotCanceller = 23,
+    /// The 24-hour wait is over; the result is final.
+    WaitOver = 24,
+    /// No final result yet.
+    NotFinal = 25,
+    /// The case was lost: there is no recovery to pay in.
+    NoRecovery = 26,
+    /// The pay-in would take recovery above the backers' part.
+    OverBackersPart = 27,
+    /// Claims open when the result is final or the end date has passed.
+    ClaimsNotOpen = 28,
 }

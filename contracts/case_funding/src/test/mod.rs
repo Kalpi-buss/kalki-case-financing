@@ -8,9 +8,11 @@ use soroban_sdk::{
     token, vec, Address, Env, String, Vec,
 };
 
+mod claims;
 mod deposits;
 mod escrow;
 mod listing;
+mod result;
 
 /// One test USDC at 7 decimals.
 pub const U: i128 = 10_000_000;
@@ -53,6 +55,25 @@ impl Escrow {
         c.approve_milestones(&vec![e, step], &s.terms.team.get(1).unwrap());
         c.release_funds(&s.terms.outside, &self.tw_fee, &vec![e, step]);
     }
+}
+
+/// A funded case: target reached, escrow funded by a team signer.
+pub fn funded() -> (Setup, Escrow, Address) {
+    let mut s = Setup::new();
+    let esc = s.with_escrow();
+    let id = s.deploy().address.clone();
+    let c = CaseFundingClient::new(&s.e, &id);
+    s.fill(&c);
+    c.fund_escrow(&s.team0(), &esc.props);
+    (s, esc, id)
+}
+
+/// Team signer and outside signer approve `o`, then the 24-hour wait passes.
+pub fn decide(s: &Setup, c: &CaseFundingClient, o: crate::Outcome) {
+    c.approve_result(&s.team0(), &o);
+    c.approve_result(&s.terms.outside, &o);
+    let at = c.pending_result().unwrap().final_at;
+    s.at(at);
 }
 
 /// The contract error a `try_` call returned.
@@ -115,6 +136,7 @@ impl Setup {
             fund_deadline: START + 10 * DAY,
             end_date: START + 60 * DAY,
         };
+        mint.mint(&terms.law_firm, &(1_000 * U));
         Setup {
             e,
             token,
