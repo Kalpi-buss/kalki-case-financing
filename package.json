@@ -1,0 +1,36 @@
+{
+  "name": "kalki-case-finance-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Phase 0 web app: wallet and USDC set-up, case pages to deposit and claim, and the follow page. Stellar testnet, test money only.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build -w packages/client && tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "case_funding": "*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.30.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.0",
+    "@types/node": "22.15.3",
+    "@types/react": "18.3.23",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.7.3",
+    "vite": "6.4.1",
+    "vite-plugin-node-polyfills": "0.24.0"
+  }
+}

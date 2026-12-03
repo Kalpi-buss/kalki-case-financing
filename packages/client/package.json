@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "name": "case_funding",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "typings": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3"
+  },
+  "private": true,
+  "description": "TypeScript client for the case funding contract, generated with `stellar contract bindings typescript` from the practice deployment on testnet.",
+  "license": "Apache-2.0"
+}

@@ -25,10 +25,10 @@ In the Scaffold Stellar layout:
 |---|---|
 | `contracts/case_funding` | The case funding contract: listing terms, deposits and full refunds, one-call escrow funding, refund crediting, result with a 24-hour wait, recovery pay-in and claims in proportion, a 14-day pause that never blocks refunds or claims, a solvency call, one event per action. 61 tests, many against the pinned escrow WASM |
 | `environments.toml` | Local and testnet network settings. No mainnet |
-| `packages/client` | Placeholder: the TypeScript client is built and published to npm during the sprint |
-| `src/` | Empty: the web app goes here |
+| `packages/client` | TypeScript client generated from the case funding contract with the Stellar CLI; published to npm later in the sprint |
+| `src/` | The web app: wallet and USDC set-up, case pages to deposit and claim, and the follow page, on the practice listings. See [docs/APP.md](docs/APP.md) |
 | `spike/` | The escrow funding test, done before the sprint and not billed. See [spike/README.md](spike/README.md) |
-| `.github/workflows/ci.yml` | Format check and `cargo test` on every push and pull request |
+| `.github/workflows/ci.yml` | Format check and `cargo test`, and the web app's type check and build, on every push and pull request |
 
 Its tests run in CI on every push (format check and `cargo test --workspace`, soroban-sdk 29.0.1).
 
