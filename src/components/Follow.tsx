@@ -53,6 +53,8 @@ export function Follow({ v }: { v: CaseView }) {
   const who = (a: string) => roleOf(t, a, v.cfg);
   const open = ms.filter((m) => !m.released && !m.dispute.resolved).reduce((a, m) => a + m.amount, 0n);
   const releasedNet = tr.reduce((a, s) => a + (s.release?.net ?? 0n), 0n);
+  const releasedFee = tr.reduce((a, s) => a + (s.release?.fee ?? 0n), 0n);
+  const releasedGross = releasedNet + releasedFee;
   const fees = tr.reduce((a, s) => a + (s.release?.fee ?? 0n) + (s.returned?.fee ?? 0n), 0n);
   const src = ev.data?.source;
 
@@ -84,8 +86,12 @@ export function Follow({ v }: { v: CaseView }) {
         <div className="cols2" style={{ marginBottom: 16 }}>
           <div className="card soft" style={{ margin: 0 }}>
             <Kv k="In the step escrow, not yet released" v={amount(open)} id="in-escrow" />
-            <Kv k="Released to the law firm" v={amount(releasedNet)} />
-            <Kv k="Trustless Work fees (0.3%)" v={amount(fees)} />
+            <Kv
+              k="Released steps, spent on legal costs"
+              v={!ev.data ? "Reading…" : releasedGross ? `${amount(releasedGross)} (${amount(releasedNet)} to the law firm, ${amount(releasedFee)} fees)` : amount(0n)}
+              id="released"
+            />
+            <Kv k="Trustless Work fees on every step, released or returned (0.3%)" v={ev.data ? amount(fees) : "Reading…"} />
           </div>
           <div className="card soft" style={{ margin: 0 }}>
             <Kv k="Held by the case contract" v={v.solvency ? amount(v.solvency.held) : "–"} />
@@ -202,7 +208,7 @@ export function Follow({ v }: { v: CaseView }) {
                     <b>{r.name}</b>
                     <br />
                     <span className="small">
-                      {r.kind === "outside" ? (a === t.outside ? "Approves and releases" : "Releases") : "Approves, never releases"} · <Ext href={explorer.account(a)}><Addr a={a} /></Ext>
+                      {r.kind === "outside" ? (a === t.outside ? "Approves and releases" : "Releases") : "Approves, never releases"} · <Ext tall href={explorer.account(a)}><Addr a={a} /></Ext>
                     </span>
                   </span>
                   {r.kind === "outside" ? <Chip k="out">Outside</Chip> : <Chip k="team">Team</Chip>}

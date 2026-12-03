@@ -54,7 +54,7 @@ function People({ v }: { v: CaseView }) {
       <span>
         <b>{roleOf(t, a, v.cfg).name}</b>
         <br />
-        <span className="small">{what} · <Ext href={explorer.account(a)}><Addr a={a} /></Ext></span>
+        <span className="small">{what} · <Ext tall href={explorer.account(a)}><Addr a={a} /></Ext></span>
       </span>
       {chip}
     </div>
@@ -76,14 +76,14 @@ function Terms({ v }: { v: CaseView }) {
       <Kv k="Target" v={`${amount(t.target)} TUSDC`} />
       <Kv k="Deposits close" v={when(t.fund_deadline)} />
       <Kv k="End date" v={when(t.end_date)} />
-      <Kv k="Backers' part of a recovery" v={amount(t.backers_part)} />
+      <Kv k="Backers' part of a recovery" v={`${amount(t.backers_part)} TUSDC`} />
       <Kv k="Who may deposit" v={`${t.backers.length} listed wallets`} />
-      <Kv k="Cap" v={amount(t.cap)} />
+      <Kv k="Cap" v={`${amount(t.cap)} TUSDC`} />
       <Kv k="Platform fee" v={String(t.fee_bps)} />
       <Kv k="Rules file" v="none: practice steps" />
       <p className="small" style={{ margin: "10px 0 0" }}>
         These terms are fixed. The contract has no upgrade function. Read from contract{" "}
-        <Ext href={explorer.contract(v.cfg.case)}><Addr a={v.cfg.case} /></Ext> at ledger {ledger(v.ledger)}.
+        <Ext tall href={explorer.contract(v.cfg.case)}><Addr a={v.cfg.case} /></Ext> at ledger {ledger(v.ledger)}.
       </p>
     </div>
   );
@@ -148,7 +148,7 @@ function StepList({ v }: { v: CaseView }) {
         {!ms.length && <li><Dot k="wait" n={1} /><div className="st"><b>No step escrow for this listing</b><span className="m">Its target is never reached in this practice run, so nothing moves into an escrow.</span></div></li>}
       </ol>
       <p className="small" style={{ margin: "10px 0 0" }}>
-        Practice steps have no court entry. In the replay each step names its court entry from the rules file. <Link to={`/cases/${v.cfg.id}/follow`}>Follow every step</Link>
+        Practice steps have no court entry. In the replay each step names its court entry from the rules file. <Link className="tall" to={`/cases/${v.cfg.id}/follow`}>Follow every step</Link>
       </p>
     </div>
   );
@@ -187,16 +187,22 @@ function Outcome({ v }: { v: CaseView }) {
   return null;
 }
 
+/** Trustless Work keeps 0.3% of each released step; the rest goes to the law firm. Same split the Follow page reads from the release events. */
+function releaseFee(ms: { amount: bigint; released: boolean }[]): bigint {
+  return ms.filter((m) => m.released).reduce((a, m) => a + (m.amount * 30n) / 10_000n, 0n);
+}
+
 function CameBack({ v }: { v: CaseView }) {
   if (!v.state.funded) return null;
   const released = (v.escrow?.milestones ?? []).filter((m) => m.released).reduce((a, m) => a + m.amount, 0n);
+  const fee = releaseFee(v.escrow?.milestones ?? []);
   return (
     <div className="card">
       <h2>What came back to backers</h2>
       <Kv k="Returned steps, credited to the case contract" v={amount(v.state.credited)} id="credited" />
       <Kv k="Paid in by the law firm (backers' part)" v={amount(v.state.recovery)} />
       <Kv k="Claimed by backers so far" v={amount(v.state.claimed)} />
-      <Kv k="Released steps, spent on legal costs" v={amount(released)} />
+      <Kv k="Released steps, spent on legal costs" v={released ? `${amount(released)} (${amount(released - fee)} to the law firm, ${amount(fee)} fees)` : amount(0n)} id="released" />
     </div>
   );
 }
@@ -253,7 +259,12 @@ function DepositAndClaim({ v, reload, stale }: { v: CaseView; reload: () => void
         <div className="big num" data-testid="total">{amount(v.state.total)}<small>of {amount(v.terms.target)} TUSDC</small></div>
         <div className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Number((v.state.total * 100n) / (v.terms.target || 1n)))}%` }} /></div>
         <p className="small" style={{ margin: 0 }}>
-          Deposits close {when(v.terms.fund_deadline)} ({relative(Number(v.terms.fund_deadline), v.now)}) · read at ledger {ledger(v.ledger)} ·{" "}
+          {v.stage === "deposits"
+            ? `Deposits close ${when(v.terms.fund_deadline)} (${relative(Number(v.terms.fund_deadline), v.now)})`
+            : v.stage === "refunds"
+              ? `Deposits closed ${when(v.terms.fund_deadline)}, target missed`
+              : "Deposits closed at target"}{" "}
+          · read at ledger {ledger(v.ledger)} ·{" "}
           <button className="linkbtn reread" onClick={reload} data-testid="reread">Read again</button>
         </p>
       </div>

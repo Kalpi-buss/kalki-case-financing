@@ -40,9 +40,10 @@ export function Dot({ k, n }: { k: "ok" | "out" | "wait" | "ret"; n?: number }) 
   return <span className={`dot d-${k}`}>{icon ? <Icon n={icon} /> : n}</span>;
 }
 
-export function Ext({ href, children }: { href: string; children: ReactNode }) {
+/** A link that opens in a new tab. `tall` gives it a 44 px touch target where it sits on its own, not inside a sentence. */
+export function Ext({ href, children, tall }: { href: string; children: ReactNode; tall?: boolean }) {
   return (
-    <a className="ext" href={href} target="_blank" rel="noreferrer">
+    <a className={tall ? "ext tall" : "ext"} href={href} target="_blank" rel="noreferrer">
       {children}
       <Icon n="ext" />
       <span className="sr"> (opens in a new tab)</span>
