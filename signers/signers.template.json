@@ -1,0 +1,54 @@
+{
+  "_note": "Template. Fill in the public keys and dates, save as signers.json, commit and tag signers-v1. Public keys only.",
+  "network": "testnet",
+  "people": [
+    {
+      "role": "outside_signer",
+      "name": "Bhawna Singh",
+      "description": "Independent practising lawyer, outside the team",
+      "public_key": null,
+      "approver": true,
+      "release_signer": true,
+      "multisig_weight": 2,
+      "signing_days_confirmed_date": null,
+      "refunds_only_to_contract_confirmed_date": null,
+      "independence_confirmed_date": null,
+      "named_consent_date": null
+    },
+    {
+      "role": "backup",
+      "name": "Priyajeet",
+      "description": "Practising lawyer, named outside backup",
+      "public_key": null,
+      "approver": false,
+      "release_signer": true,
+      "multisig_weight": 2,
+      "signing_days_confirmed_date": null,
+      "refunds_only_to_contract_confirmed_date": null,
+      "independence_confirmed_date": null,
+      "named_consent_date": null
+    },
+    {
+      "role": "team",
+      "name": "Pranav Pandey",
+      "public_key": null,
+      "approver": true,
+      "release_signer": false,
+      "multisig_weight": 1
+    },
+    {
+      "role": "team",
+      "name": "Ashutosh Singh",
+      "public_key": null,
+      "approver": true,
+      "release_signer": false,
+      "multisig_weight": 1
+    }
+  ],
+  "multisigs": {
+    "resolver": null,
+    "admin": null,
+    "thresholds": 3,
+    "master_weight": 0
+  }
+}
