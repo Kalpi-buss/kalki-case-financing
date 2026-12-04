@@ -1,0 +1,86 @@
+{
+ "engagement_id": "practice-1",
+ "title": "Practice listing",
+ "description": "Practice deployment with team stand-in keys. Not a real case.",
+ "platform_fee": 0,
+ "receiver_memo": 0,
+ "trustline": {
+  "address": "CC4OCTIXLS7LWZHHDALGU2VFSRYSNHFBXN3HDAG3MFZDKW5H6RTMVTCN"
+ },
+ "roles": {
+  "approvers": [
+   "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
+   "GBOCM5TGVDQAMHV7QEXB3H25FHGSG3O7S2LJ3MSOLNFYHXJLQ6ICSNK5",
+   "GAKMKJFTJPSAI2CNX44RUN34WKCCM2QGBKVS2WPFMNLLYGGINVCAGQ7N"
+  ],
+  "service_providers": [
+   "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX"
+  ],
+  "platform": "GD4UI4VRQI7BNASPH3DM6CZFWP6ID5OCQSBBP4OJHPANRKZAXJIIQUXT",
+  "release_signers": [
+   "GC7RQA6FCLIZ33LOQZYOOLXFL4OL7C6FJXQPWPOGJQOBTNZYXOKNUMY4",
+   "GDI4IXHNVZP2TU2WOOUKZR7LZX5VKEUZG7G3OV4RS72FGPWMZTQYUY5D"
+  ],
+  "dispute_resolvers": [
+   "GAMJQ7VNYXVUROC5ZNNLV7ANXLQLM3CGUG46SS3ME42YFZZ7V5NRP5YH"
+  ],
+  "admin": "GCUXFCABGRQAJGD3NYUEFRGXT3EKOTD3I5LXFEWO3T5XDCH2L65NJEFD",
+  "observers": []
+ },
+ "milestones": [
+  {
+   "description": "practice step",
+   "status": "pending",
+   "evidence": "",
+   "approvals": {
+    "target": 2,
+    "approval_count": 0,
+    "approved_by": []
+   },
+   "amount": "300000000",
+   "dispute": {
+    "is_disputed": false,
+    "reason": "",
+    "resolved": false
+   },
+   "released": false,
+   "receiver": "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX"
+  },
+  {
+   "description": "practice step",
+   "status": "pending",
+   "evidence": "",
+   "approvals": {
+    "target": 2,
+    "approval_count": 0,
+    "approved_by": []
+   },
+   "amount": "300000000",
+   "dispute": {
+    "is_disputed": false,
+    "reason": "",
+    "resolved": false
+   },
+   "released": false,
+   "receiver": "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX"
+  },
+  {
+   "description": "practice step",
+   "status": "pending",
+   "evidence": "",
+   "approvals": {
+    "target": 2,
+    "approval_count": 0,
+    "approved_by": []
+   },
+   "amount": "400000000",
+   "dispute": {
+    "is_disputed": false,
+    "reason": "",
+    "resolved": false
+   },
+   "released": false,
+   "receiver": "GC62R5QH2VHVKGYSQRFFY3FI3JESRKMVK5XTBSFY67GMUTY74PL3YPEX"
+  }
+ ]
+}
