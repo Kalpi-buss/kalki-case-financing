@@ -41,3 +41,7 @@
 | Step 2 released by the named backup | [40131d134266…](https://stellar.expert/explorer/testnet/tx/40131d1342666ebbf79945862c257daa5d016543d37da1836b14a1b9945f9210) |
 | Result Won approved (team 1) | [a1af715de910…](https://stellar.expert/explorer/testnet/tx/a1af715de91015adcaf1e89a38d05f8f7e11ad8096427cdf9c8c84792a942650) |
 | Result Won approved (outside signer): 24-hour wait starts | [4e899c82f731…](https://stellar.expert/explorer/testnet/tx/4e899c82f731563305831af72f88eadb1129101691a089fc58d64a1de2462c88) |
+| Law firm pays in 40 (no more than the deposits) | [1feac6c2e058…](https://stellar.expert/explorer/testnet/tx/1feac6c2e05848667547f35c1e54f278e3a59352a8cfae2a6b396d0c11cd0b5a) |
+| kp-b1 claims | [6390efd93d95…](https://stellar.expert/explorer/testnet/tx/6390efd93d953564f0057cc9a818778772916e39405588046af0139e5e1fd3e7) |
+| kp-b2 claims | [71cfc10ddbb5…](https://stellar.expert/explorer/testnet/tx/71cfc10ddbb560848e99d1aebe4a9df5526b1c471d83a724adab4a3ff6742418) |
+| kp-b3 claims | [1d44bcbafe27…](https://stellar.expert/explorer/testnet/tx/1d44bcbafe27913ea0be3d795bef8b8f1e092ddf135b692f13118d265c45983e) |

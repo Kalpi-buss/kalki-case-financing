@@ -12,13 +12,13 @@ A practice run of the whole flow on Stellar testnet, with **team stand-in keys f
 
 Both multisigs: master key weight 0, outside stand-in keys weight 2, team keys weight 1, every threshold 3.
 
-What it shows, in chain order ([transactions.md](transactions.md), [refusals.md](refusals.md)):
+What it shows, in chain order ([transactions.md](transactions.md), [refusals.md](refusals.md), every contract event with its transaction in [events.json](events.json)):
 
 1. Three backers deposit 50, 30 and 20; the case contract funds the escrow with 100 in one call.
 2. Step 0 (30): two team approvals; a team key's release is refused by the escrow; the outside signer releases it.
 3. Step 1 (30): disputed; the resolver multisig signed by two team keys is refused (`TxBadAuth`); signed by the outside key and a team key it refunds the step to the case contract, which credits 29.91.
 4. Step 2 (40): approved, released by the named backup.
 5. Result Won: a pay-in before it is final is refused; team 1 and the outside signer approve and the 24-hour wait starts. Final at 2026-12-04 18:57 UTC.
-6. After the wait: `scripts/practice.sh payout` pays in 40 (no more than the deposits), each backer claims, a second claim is refused, and solvency is read.
+6. After the wait (run 4 December 21:40 UTC): the law firm pays in 40, so 69.91 is owed to backers (29.91 credited + 40 recovery). Each claim is (credited + recovery) x deposit / total: backer 1 gets 34.955, backer 2 20.973, backer 3 13.982, 69.91 in all. A second claim by backer 1 is refused (`Error(Contract, #9)`, nothing owed). Solvency after: held 0, owed 0, solvent ([solvency_after_payout.json](solvency_after_payout.json)).
 
 Re-run from scratch: `scripts/practice.sh setup && scripts/practice.sh run`, then `payout` 24 hours later. Needs Rust, the Stellar CLI and network access; keys go to the CLI's own store under the `kp-` prefix.
